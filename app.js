@@ -7,7 +7,7 @@
     home: "Dashboard", journey: "Start Here · Guided Course", alphabet: "Learn one letter at a time", letters: "40 Hangul Letters", syllables: "Build Syllables",
     batchim: "Final Consonants", phrases: "Essential Phrases",
     vocabulary: "Useful Vocabulary", grammar: "Simple Grammar",
-    practice: "Flashcards & Quiz", lab: "Practice studio", saved: "Saved words", progress: "My progress", plan: "12-Week Roadmap"
+    practice: "Flashcards & Quiz", lab: "Practice studio", saved: "Saved words", progress: "My progress", plan: "12-Week Roadmap", topik: "TOPIK levels & syllabus"
   };
   const courseSections = Object.keys(navNames).filter(k => k !== "home" && k !== "journey" && k !== "alphabet");
   const categories = [
@@ -27,6 +27,7 @@
     catch { return {}; }
   })();
   const state = {
+    topikLevel: Number.isInteger(stored.topikLevel)&&stored.topikLevel>=1&&stored.topikLevel<=6?stored.topikLevel:1, topikDone:new Set(Array.isArray(stored.topikDone)?stored.topikDone:[]),
     favorites:new Set(Array.isArray(stored.favorites)?stored.favorites:[]), missed:new Set(Array.isArray(stored.missed)?stored.missed:[]), studyDays:new Set(Array.isArray(stored.studyDays)?stored.studyDays:[]), labMode:"listen", labIndex:0, labAnswer:null, labTyped:"", labQuestion:null, builderC:0,builderV:0,builderT:0,
     journeyDone: new Set(Array.isArray(stored.journeyDone) ? stored.journeyDone.filter(n=>Number.isInteger(n)&&n>=0&&n<16) : []),
     journeyLevel: 0, journeyStep: 0, journeyAnswered: false, journeyCorrect: false,
@@ -42,7 +43,7 @@
   function persist() {
     try {
       localStorage.setItem("korean-sathi-v1", JSON.stringify({
-        favorites:[...state.favorites],missed:[...state.missed],studyDays:[...state.studyDays],alphabetDone: [...state.alphabetDone], journeyDone: [...state.journeyDone], complete: [...state.complete], weeks: [...state.weeks], dark: state.dark, speed: state.speed
+        topikLevel:state.topikLevel,topikDone:[...state.topikDone],favorites:[...state.favorites],missed:[...state.missed],studyDays:[...state.studyDays],alphabetDone: [...state.alphabetDone], journeyDone: [...state.journeyDone], complete: [...state.complete], weeks: [...state.weeks], dark: state.dark, speed: state.speed
       }));
     } catch { /* Private browsing may disable storage. */ }
   }
@@ -100,7 +101,7 @@
       '<p class="lead">' + safe(lead) + '</p>';
   }
   function completion(section) {
-    if (["home","journey","alphabet","lab","saved","progress"].includes(section)) return "";
+    if (["home","journey","alphabet","lab","saved","progress","topik"].includes(section)) return "";
     const checked = state.complete.has(section);
     return '<label class="completion-row"><input type="checkbox" data-complete="' + section + '"' +
       (checked ? " checked" : "") + ' /> <span><strong>Mark this lesson section complete</strong>' +
@@ -148,6 +149,7 @@
     '<div class="module-list">'+categories.map((c,i)=>{const list=orderedLetters.filter(x=>x.group===c[0]),done=list.filter(x=>state.alphabetDone.has(x.k)).length;return '<button class="module-row" data-alpha-index="'+orderedLetters.indexOf(list.find(x=>!state.alphabetDone.has(x.k))||list[0])+'"><span class="module-no">'+String(i+1).padStart(2,"0")+'</span><span class="module-copy"><strong>'+safe(c[1].replace(/^\d\.\s/,""))+'</strong><small class="nepali">'+["एकल व्यञ्जन","एकल स्वर","दोहोरो व्यञ्जन","संयुक्त स्वर"][i]+'</small><span class="module-letters korean">'+list.map(x=>x.k).join(" ")+'</span></span><span class="module-status"><b>'+done+'/'+list.length+'</b><span class="progress-track"><span style="width:'+done/list.length*100+'%"></span></span></span><span class="module-arrow">›</span></button>'}).join("")+'</div>'+
     '<div class="section-head"><div><div class="eyebrow">02 / READING & SPEAKING</div><h2>Continue after Hangul</h2><p>Already know the letters? You can start here.</p></div></div><div class="module-list">'+[5,9,10,11,12,13,14,15].map((k,i)=>'<button class="module-row" data-level="'+k+'"><span class="module-no">'+String(i+5).padStart(2,"0")+'</span><span class="module-copy"><strong>'+safe(journey[k].title)+'</strong><small class="nepali">'+safe(journey[k].np)+'</small></span><span class="module-status">'+(state.journeyDone.has(k)?'Completed':journey[k].time+' min')+'</span><span class="module-arrow">›</span></button>').join("")+'</div>'+
     '<div class="section-head"><div><div class="eyebrow">03 / PRACTICE</div><h2>Build your skills</h2></div></div><div class="path-grid">'+pathCard("01","Syllable builder","Combine consonants, vowels and final sounds.","syllables","Build syllables")+pathCard("02","Practice studio","Listening, typing and reviewing mistakes.","lab","Practice now")+pathCard("03","Saved vocabulary","Keep important words and phrases together.","saved","Open saved words")+'</div>'+
+    '<div class="section-head"><div><div class="eyebrow">04 / PROFICIENCY GOALS</div><h2>Prepare for TOPIK</h2><p>Explore the syllabus, exam targets and study roadmap for Levels 1–6.</p></div><button class="btn btn-outline" data-go="topik">Explore TOPIK →</button></div>'+
     '<div class="notice"><strong>Study method:</strong> Read → listen → repeat → write → recall. English and Nepali pronunciation guides are approximate; use Korean audio as your primary guide.</div>';
   }
   function lessonCards(l){
@@ -505,6 +507,23 @@
       (state.weeks.has(w.number) ? " checked" : "") + '/></article>').join("") + '</div>').join("") +
       '<div class="tip-card"><strong>🎯 Your graduation challenge</strong><p>Introduce yourself, ask for directions, buy a ticket, order food, explain that you do not understand and ask someone to speak slowly — all in Korean.</p></div>';
   }
+
+  function topikPage(){
+    const levels=window.TOPIK_LEVELS, l=levels[state.topikLevel-1], done=l.units.filter((_,i)=>state.topikDone.has(l.n+"-"+i)).length;
+    const checks=l.check.filter((_,i)=>state.topikDone.has(l.n+"-check-"+i)).length;
+    const tick=(key,label)=>'<label class="topik-check"><input type="checkbox" data-topik-check="'+key+'" '+(state.topikDone.has(key)?"checked":"")+'><span>'+safe(label)+'</span></label>';
+    return heading("EXAM PREPARATION","TOPIK learning roadmap","Choose your target level. See what to study, how to prepare, and track your own progress.")+
+    '<section class="topik-intro"><div><div class="eyebrow">한국어능력시험 · TEST OF PROFICIENCY IN KOREAN</div><h2>From beginner to advanced</h2><p class="nepali">आफ्नो लक्ष्य छान्नुहोस् र स्तरअनुसार अध्ययन गर्नुहोस्।</p><p>TOPIK I covers Levels 1–2; TOPIK II covers Levels 3–6. The level is awarded according to exam scores, not this website’s checklist.</p></div><div class="topik-mark" aria-hidden="true">TOPIK<span>1—6</span></div></section>'+
+    '<div class="topik-exams"><article><div class="eyebrow">BEGINNER</div><h3>TOPIK I</h3><p>Listening + reading</p><b>200 points · paper-based</b><small>Levels 1–2</small></article><article><div class="eyebrow">INTERMEDIATE / ADVANCED</div><h3>TOPIK II</h3><p>Listening + reading + writing</p><b>300 points · paper-based</b><small>Levels 3–6</small></article></div>'+
+    '<div class="notice"><strong>Exam format:</strong> These score thresholds are for the paper-based test (PBT). Internet-based (IBT) scoring differs. Speaking is a separate assessment. Check the official test website before registration. The study syllabus below is a suggested curriculum, not an official exhaustive list of required words or grammar.</div>'+
+    '<div class="section-head"><div><h2>Choose your target level</h2><p>Start at Level 1 if you are new to Korean.</p></div></div><div class="topik-levels">'+levels.map(x=>'<button class="topik-level '+(x.n===l.n?"active":"")+'" data-topik-level="'+x.n+'" aria-pressed="'+(x.n===l.n)+'"><small>TOPIK '+(x.n<=2?"I":"II")+'</small><strong>Level '+x.n+'</strong><span>'+safe(x.title)+'</span><b>'+x.score+'/'+x.max+' minimum</b></button>').join("")+'</div>'+
+    '<section class="topik-detail"><div class="topik-detail-head"><div><div class="eyebrow">LEVEL '+l.n+' · '+(l.n<=2?"BEGINNER":l.n<=4?"INTERMEDIATE":"ADVANCED")+'</div><h2>'+safe(l.title)+'</h2><p class="nepali">'+safe(l.np)+'</p><p>'+safe(l.goal)+'</p><p class="nepali">'+safe(l.goalNp)+'</p></div><div class="topik-score"><small>PBT minimum score</small><strong>'+l.score+'<em>/'+l.max+'</em></strong></div></div><div class="topik-progress"><span>'+done+' / '+l.units.length+' study topics completed</span><div class="progress-track"><span style="width:'+done/l.units.length*100+'%"></span></div></div></section>'+
+    '<div class="section-head"><div><h2>01 · What to study</h2><p>Recommended syllabus · अध्ययन विषयहरू</p></div></div><div class="topik-unit-list">'+l.units.map((u,i)=>'<article class="topik-unit"><span class="module-no">'+String(i+1).padStart(2,"0")+'</span><div class="topik-unit-copy"><h3>'+safe(u[0])+'</h3><small class="nepali">'+safe(u[1])+'</small><p>'+safe(u[2])+'</p>'+(u[3]?'<button class="inline-link" data-go="'+u[3]+'">Open related beginner practice →</button>':'<span class="micro">Use external learning resources below.</span>')+'</div>'+tick(l.n+"-"+i,"Studied")+'</article>').join("")+'</div>'+
+    '<div class="section-head"><div><h2>02 · Example sentence</h2><p>Listen and compare Korean, English and Nepali.</p></div></div><article class="phrase-card topik-example"><div class="phrase-top"><span class="tag">LEVEL '+l.n+' EXAMPLE</span>'+audioButton(l.example[0])+'</div><h3 class="phrase-ko korean" lang="ko">'+safe(l.example[0])+'</h3><p class="phrase-rom">'+safe(l.example[1])+'</p><div class="translation-row"><small>English sound</small><span>'+safe(l.example[2])+'</span></div><div class="translation-row"><small>नेपाली उच्चारण</small><span class="nepali">'+safe(l.example[3])+'</span></div><div class="translation-row"><small>English</small><span>'+safe(l.example[4])+'</span></div><div class="translation-row"><small>नेपाली अर्थ</small><span class="nepali">'+safe(l.example[5])+'</span></div></article>'+
+    '<div class="section-head"><div><h2>03 · Study roadmap</h2><p>Suggested stages. Advance when you are ready, not just when time passes.</p></div></div><div class="topik-road">'+l.road.map((r,i)=>'<article><span class="module-no">'+(i+1)+'</span><div><h3>'+safe(r[0])+'</h3><p>'+safe(r[1])+'</p></div></article>').join("")+'</div>'+
+    '<div class="section-head"><div><h2>04 · Readiness checklist</h2><p>Self-assessment only · '+checks+'/'+l.check.length+' checked</p></div></div><div class="topik-checklist">'+l.check.map((x,i)=>tick(l.n+"-check-"+i,x)).join("")+'</div>'+
+    '<div class="section-head"><div><h2>Official resources</h2><p>Exam information and additional study materials</p></div></div><div class="topik-resources"><a href="https://www.topik.go.kr/" target="_blank" rel="noopener noreferrer"><b>Official TOPIK website</b><small>Registration, past questions and test formats</small><span>↗</span></a><a href="https://www.studyinkorea.go.kr/mn/plan/examAndKoreanStudy.do" target="_blank" rel="noopener noreferrer"><b>Study in Korea · NIIED</b><small>Language requirements and exam guidance</small><span>↗</span></a><a href="https://www.iksi.or.kr/" target="_blank" rel="noopener noreferrer"><b>Online King Sejong Institute</b><small>Structured Korean language courses</small><span>↗</span></a></div><p class="micro">Exam structure and PBT cutoffs referenced from TOPIK / NIIED on 24 Dec 2026. Advanced lessons are study plans, not complete teaching courses yet. Pronunciation spellings are approximate.</p>';
+  }
   function render(section) {
     section = navNames[section] ? section : "home";
     if ("speechSynthesis" in window) speechSynthesis.cancel();
@@ -514,7 +533,7 @@
     const pages = {
       home: homePage, journey: journeyPage, alphabet: alphabetPage, letters: lettersPage, syllables: syllablesPage, batchim: batchimPage,
       phrases: phrasesPage, vocabulary: vocabularyPage, grammar: grammarPage,
-      practice: practicePage, lab:labPage, saved:savedPage, progress:progressPage, plan: planPage
+      practice: practicePage, lab:labPage, saved:savedPage, progress:progressPage, plan: planPage, topik:topikPage
     };
     main.innerHTML = pages[section]() + completion(section);
     main.dataset.page=section; document.title=navNames[section]+" | Korean Sathi";
@@ -531,6 +550,7 @@
     if (area) area.innerHTML = practiceBody();
   }
   document.addEventListener("click", e => {
+    const tl=e.target.closest("[data-topik-level]");if(tl){state.topikLevel=Number(tl.dataset.topikLevel);persist();render("topik");return;}
     const build=e.target.closest("[data-build-kind]");if(build){state["builder"+build.dataset.buildKind]=Number(build.dataset.buildIndex);const panel=document.querySelector(".builder-panel");if(panel)panel.outerHTML=builder();return;}
     const fav=e.target.closest("[data-favorite]");if(fav){const k=fav.dataset.favorite;if(state.favorites.has(k))state.favorites.delete(k);else state.favorites.add(k);persist();if(location.hash==="#saved")render("saved");else{fav.textContent=state.favorites.has(k)?"★ Saved":"☆ Save";fav.setAttribute("aria-pressed",String(state.favorites.has(k)));}return;}
     const mode=e.target.closest("[data-lab-mode]");if(mode){state.labMode=mode.dataset.labMode;state.labIndex=0;state.labQuestion=null;state.labAnswer=null;state.labTyped="";render("lab");return;}
@@ -599,6 +619,7 @@
     if (e.target.id === "word-search") renderWords();
   });
   document.addEventListener("change", e => {
+    if(e.target.matches("[data-topik-check]")){const key=e.target.dataset.topikCheck;if(e.target.checked)state.topikDone.add(key);else state.topikDone.delete(key);persist();const y=window.scrollY;render("topik");window.scrollTo({top:y,behavior:"instant"});return;}
     if (e.target.matches("[data-complete]")) {
       if (e.target.checked) state.complete.add(e.target.dataset.complete);
       else state.complete.delete(e.target.dataset.complete);
