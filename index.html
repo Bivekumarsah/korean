@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#eef3ff" />
+  <meta name="description" content="Korean Sathi — learn Korean step by step with English and Nepali translations, pronunciation, audio, quizzes and a 12-week survival Korean study plan." />
+  <title>Korean Sathi — Learn Korean in English & Nepali</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./data.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to lesson</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#home" aria-label="Korean Sathi homepage">
+        <span class="brand-mark" lang="ko">한</span>
+        <span class="brand-copy"><strong>Korean Sathi</strong><small>कोरियन सिक्ने साथी</small></span>
+      </a>
+      <div class="sidebar-caption">YOUR LEARNING PATH</div>
+      <nav class="side-nav" aria-label="Lesson navigation">
+        <button data-go="home" class="nav-item active"><span class="nav-icon">⌂</span> Dashboard</button>
+        <div class="nav-group-title">01 · HANGUL FOUNDATIONS</div>
+        <button data-go="letters" class="nav-item"><span class="nav-icon">가</span> 40 Hangul Letters <span class="nav-mini">40</span></button>
+        <button data-go="syllables" class="nav-item"><span class="nav-icon">▦</span> Build Syllables</button>
+        <button data-go="batchim" class="nav-item"><span class="nav-icon">받</span> Final Consonants</button>
+        <div class="nav-group-title">02 · EVERYDAY KOREAN</div>
+        <button data-go="phrases" class="nav-item"><span class="nav-icon">☷</span> Essential Phrases</button>
+        <button data-go="vocabulary" class="nav-item"><span class="nav-icon">▤</span> Useful Vocabulary</button>
+        <button data-go="grammar" class="nav-item"><span class="nav-icon">✎</span> Simple Grammar</button>
+        <div class="nav-group-title">03 · BUILD CONFIDENCE</div>
+        <button data-go="practice" class="nav-item"><span class="nav-icon">◎</span> Flashcards & Quiz</button>
+        <button data-go="plan" class="nav-item"><span class="nav-icon">▣</span> 12-Week Roadmap</button>
+      </nav>
+      <section class="side-progress" aria-label="Course progress">
+        <div class="progress-head"><span>Course progress</span><strong id="progress-number">0%</strong></div>
+        <div class="progress-track"><span id="progress-fill"></span></div>
+        <p id="progress-subtitle">Your first Korean lesson starts here.</p>
+      </section>
+      <div class="sidebar-footer">Made for Nepali beginners <span aria-hidden="true">🇳🇵 × 🇰🇷</span></div>
+    </aside>
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button mobile-menu" id="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+          <span class="breadcrumb">KOREAN SATНI <span aria-hidden="true">/</span> <strong id="breadcrumb-current">Dashboard</strong></span>
+        </div>
+        <div class="topbar-actions">
+          <label class="speed-label" for="voice-speed">🔊 Audio speed</label>
+          <select id="voice-speed" title="Korean audio playback speed"><option value="0.75">Slow</option><option value="0.9" selected>Normal</option><option value="1">Fast</option></select>
+          <button id="theme-toggle" class="icon-button" title="Toggle dark mode" aria-label="Toggle dark mode">☾</button>
+        </div>
+      </header>
+      <main id="main" tabindex="-1" aria-live="polite"></main>
+      <footer class="site-footer">
+        <span>Learning tip: Listen → repeat aloud → read → write → test yourself.</span>
+        <span>कोरियन भाषा · English · नेपाली</span>
+      </footer>
+    </div>
+  </div>
+  <div class="mobile-overlay" id="mobile-overlay" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <noscript><p style="padding:2rem">Please enable JavaScript to use the interactive Korean lessons. / पाठ प्रयोग गर्न JavaScript खोल्नुहोस्।</p></noscript>
+</body>
+</html>
