@@ -4,12 +4,12 @@
   const main = document.getElementById("main");
   const breadcrumb = document.getElementById("breadcrumb-current");
   const navNames = {
-    home: "Dashboard", letters: "40 Hangul Letters", syllables: "Build Syllables",
+    home: "Dashboard", journey: "Start Here · Guided Course", letters: "40 Hangul Letters", syllables: "Build Syllables",
     batchim: "Final Consonants", phrases: "Essential Phrases",
     vocabulary: "Useful Vocabulary", grammar: "Simple Grammar",
     practice: "Flashcards & Quiz", plan: "12-Week Roadmap"
   };
-  const courseSections = Object.keys(navNames).filter(k => k !== "home");
+  const courseSections = Object.keys(navNames).filter(k => k !== "home" && k !== "journey");
   const categories = [
     ["basicVowels", "10 Basic vowels"], ["compoundVowels", "11 Compound vowels"],
     ["basicConsonants", "14 Basic consonants"], ["doubleConsonants", "5 Double consonants"]
@@ -27,6 +27,8 @@
     catch { return {}; }
   })();
   const state = {
+    journeyDone: new Set(Array.isArray(stored.journeyDone) ? stored.journeyDone.filter(n=>Number.isInteger(n)&&n>=0&&n<16) : []),
+    journeyLevel: 0, journeyStep: 0, journeyAnswered: false, journeyCorrect: false,
     complete: new Set(Array.isArray(stored.complete) ? stored.complete.filter(s => courseSections.includes(s)) : []),
     weeks: new Set(Array.isArray(stored.weeks) ? stored.weeks.filter(n => Number.isInteger(n) && n >= 1 && n <= 12) : []),
     dark: !!stored.dark,
@@ -39,7 +41,7 @@
   function persist() {
     try {
       localStorage.setItem("korean-sathi-v1", JSON.stringify({
-        complete: [...state.complete], weeks: [...state.weeks], dark: state.dark, speed: state.speed
+        journeyDone: [...state.journeyDone], complete: [...state.complete], weeks: [...state.weeks], dark: state.dark, speed: state.speed
       }));
     } catch { /* Private browsing may disable storage. */ }
   }
@@ -83,11 +85,11 @@
     document.getElementById("menu-toggle").setAttribute("aria-expanded", "false");
   }
   function updateProgress() {
-    const pct = Math.round(state.complete.size / courseSections.length * 100);
+    const pct = Math.round(state.journeyDone.size / journey.length * 100);
     document.getElementById("progress-number").textContent = pct + "%";
     document.getElementById("progress-fill").style.width = pct + "%";
     document.getElementById("progress-subtitle").textContent =
-      state.complete.size + " of " + courseSections.length + " lesson sections marked complete.";
+      state.journeyDone.size + " of " + journey.length + " guided levels · " + state.journeyDone.size*10 + " XP";
   }
   function heading(eyebrow, title, lead) {
     return '<div class="eyebrow">' + safe(eyebrow) + '</div>' +
@@ -95,31 +97,103 @@
       '<p class="lead">' + safe(lead) + '</p>';
   }
   function completion(section) {
-    if (section === "home") return "";
+    if (section === "home" || section === "journey") return "";
     const checked = state.complete.has(section);
     return '<label class="completion-row"><input type="checkbox" data-complete="' + section + '"' +
       (checked ? " checked" : "") + ' /> <span><strong>Mark this lesson section complete</strong>' +
       '<span class="muted"> — I studied and practiced this topic.</span></span></label>';
   }
+  const journey = [
+    {title:"Meet Hangul",np:"हाङ्गुलसँग परिचय",emoji:"🌱",time:3,goal:"Discover how Korean letters work.",intro:"Hangul (한글) is the Korean alphabet. Like English, it has consonants and vowels. Unlike English, Korean puts them together in square blocks.",tip:"कोरियन अक्षरहरू जोडेर एउटा अक्षरको समूह बनाइन्छ।",cards:[["한글","hangeul","han-geul","हान्गुल","Korean alphabet","कोरियन वर्णमाला"],["가","ga","gah","गा","One syllable: ㄱ + ㅏ","एउटा अक्षर समूह"]],q:["What is the Korean alphabet called?","कोरियन वर्णमालालाई के भनिन्छ?",["Hangul","Hiragana","English"],0]},
+    {title:"Your first 5 vowels",np:"पहिलो ५ स्वर",emoji:"🌟",time:5,goal:"Recognize and say ㅏ, ㅓ, ㅗ, ㅜ, ㅣ.",intro:"Start with just five vowel sounds. Listen, say each one three times, and copy it on paper. The little circle ㅇ is silent at the start of a syllable.",tip:"पहिले ५ वटा स्वर मात्रै सिक्नुहोस्। सुन्नुहोस् र तीन पटक बोल्नुहोस्।",letters:["ㅏ","ㅓ","ㅗ","ㅜ","ㅣ"],q:["Which letter sounds like 'ee' (ई)?","ई जस्तो आवाज कुन हो?",["ㅏ","ㅣ","ㅜ"],1]},
+    {title:"Meet 5 more vowels",np:"अर्का ५ स्वर",emoji:"🎈",time:5,goal:"Learn ㅑ, ㅕ, ㅛ, ㅠ, ㅡ.",intro:"Four of these add a y sound to a familiar vowel. The vowel ㅡ is a new sound: keep your lips relaxed and unrounded.",tip:"अघिल्लो स्वरमा य जस्तो आवाज थपेर धेरै स्वर सिक्न सकिन्छ।",letters:["ㅑ","ㅕ","ㅛ","ㅠ","ㅡ"],q:["Which vowel sounds approximately like 'yoo' (यू)?","यू जस्तो आवाज कुन हो?",["ㅛ","ㅕ","ㅠ"],2]},
+    {title:"First 7 consonants",np:"पहिलो ७ व्यञ्जन",emoji:"🧩",time:6,goal:"Learn ㄱ, ㄴ, ㄷ, ㄹ, ㅁ, ㅂ, ㅅ.",intro:"Consonants need a vowel to form a syllable. Listen to each consonant with ㅏ and compare the sounds. Korean consonants can sound different depending on their position.",tip:"व्यञ्जन र स्वर जोडेर अक्षर बनाइन्छ। उदाहरण: ㄱ + ㅏ = 가।",letters:["ㄱ","ㄴ","ㄷ","ㄹ","ㅁ","ㅂ","ㅅ"],q:["Which consonant is like 'm' (म)?","म जस्तो आवाज कुन व्यञ्जन हो?",["ㄴ","ㅁ","ㅂ"],1]},
+    {title:"Next 7 consonants",np:"अर्का ७ व्यञ्जन",emoji:"🚀",time:6,goal:"Learn ㅇ, ㅈ, ㅊ, ㅋ, ㅌ, ㅍ, ㅎ.",intro:"ㅇ is silent at the start, but sounds like ng at the end. The letters ㅊ, ㅋ, ㅌ and ㅍ have a noticeable puff of air.",tip:"ㅇ सुरुमा मौन हुन्छ, अन्त्यमा ङ जस्तो सुनिन्छ।",letters:["ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"],q:["What does ㅇ sound like at the end of a syllable?","अक्षरको अन्त्यमा ㅇ को आवाज के हो?",["h","m","ng"],2]},
+    {title:"Make your first syllables",np:"अक्षर जोड्न सिकौँ",emoji:"🧱",time:6,goal:"Read your first simple Korean syllables.",intro:"A consonant + vowel makes a syllable block. A vertical vowel goes on the right; a horizontal vowel goes below. Try reading the pieces, then the complete block.",tip:"स्वर ठाडो भए दायाँतिर, तेर्सो भए तल लेखिन्छ।",cards:[["가","ga","gah","गा","ㄱ + ㅏ","ग + आ"],["나","na","nah","ना","ㄴ + ㅏ","न + आ"],["무","mu","moo","मु","ㅁ + ㅜ","म + उ"],["아","a","ah","आ","ㅇ + ㅏ","मौन ㅇ + आ"]],q:["What is ㄴ + ㅏ?","ㄴ र ㅏ जोड्दा के हुन्छ?",["마","나","다"],1]},
+    {title:"Compound vowels · Part 1",np:"संयुक्त स्वर भाग १",emoji:"🎨",time:5,goal:"Recognize ㅐ, ㅒ, ㅔ, ㅖ, ㅘ, ㅙ.",intro:"These vowels are made from familiar shapes. In modern speech ㅐ and ㅔ often sound very similar. Do not worry if you cannot hear their difference yet.",tip:"ㅐ र ㅔ धेरैजसो मिल्दोजुल्दो सुनिन्छन्।",letters:["ㅐ","ㅒ","ㅔ","ㅖ","ㅘ","ㅙ"],q:["Which letter sounds like 'wah' (वा)?","वा जस्तो आवाज कुन हो?",["ㅘ","ㅔ","ㅖ"],0]},
+    {title:"Compound vowels · Part 2",np:"संयुक्त स्वर भाग २",emoji:"🎵",time:5,goal:"Learn ㅚ, ㅝ, ㅞ, ㅟ, ㅢ.",intro:"Now meet the remaining combined vowels. Listen rather than trying to read the English spelling literally. The sound of ㅢ also changes in some words.",tip:"उच्चारण सुनेर दोहोर्‍याउनुहोस्।",letters:["ㅚ","ㅝ","ㅞ","ㅟ","ㅢ"],q:["Which vowel sounds approximately like 'wee' (वी)?","वी जस्तो आवाज कुन हो?",["ㅝ","ㅟ","ㅢ"],1]},
+    {title:"Five double consonants",np:"५ वटा दोहोरो व्यञ्जन",emoji:"💪",time:5,goal:"Learn ㄲ, ㄸ, ㅃ, ㅆ, ㅉ and finish all 40 letters.",intro:"These five are tense sounds. Make them firm, without a big puff of air. Compare 가 with 까 and 사 with 싸.",tip:"यी आवाज अलि कडा हुन्छन्, तर धेरै हावा नफाल्नुहोस्।",letters:["ㄲ","ㄸ","ㅃ","ㅆ","ㅉ"],q:["Which is the tense version of ㅅ?", "ㅅ को कडा रूप कुन हो?",["ㅆ","ㅃ","ㅉ"],0]},
+    {title:"Read words with batchim",np:"अन्तिम व्यञ्जन (받침)",emoji:"🏗️",time:7,goal:"Read a consonant at the bottom of a block.",intro:"Batchim is a final consonant. Read the top consonant and vowel first, then close the syllable with the sound at the bottom. Avoid adding an extra vowel after a final stop.",tip:"तल रहेको व्यञ्जनलाई अन्तिममा उच्चारण गर्नुहोस्।",cards:[["한","han","hahn","हान","ㅎ + ㅏ + ㄴ","अन्त्यमा न"],["밥","bap","bap","बाप्","Cooked rice / meal","भात / खाना"],["물","mul","mool","मुल्","Water","पानी"],["강","gang","gahng","गाङ्","River","नदी"]],q:["What is the final sound in 한?","한 को अन्तिम आवाज के हो?",["m","n","ng"],1]},
+    {title:"Say hello in Korean",np:"कोरियनमा अभिवादन",emoji:"👋",time:5,goal:"Use polite greetings and thanks.",intro:"Congratulations on reaching everyday Korean! Use polite expressions when speaking to someone you do not know well.",tip:"नचिनेको व्यक्तिसँग विनम्र भाषा प्रयोग गर्नुहोस्।",phrases:["안녕하세요","감사합니다","죄송합니다","네","아니요"],q:["How do you say 'Thank you'?","धन्यवाद कसरी भन्ने?",["안녕하세요","감사합니다","아니요"],1]},
+    {title:"Introduce yourself",np:"आफ्नो परिचय दिनुहोस्",emoji:"🤝",time:6,goal:"Say your name and where you are from.",intro:"Say 제 이름은 (my name is...) and add your name. Say where you are from and explain that you are learning Korean.",tip:"आफ्नो नाम र देश बताउने अभ्यास गर्नुहोस्।",phrases:["제 이름은 비벡이에요","저는 네팔에서 왔어요","한국어를 배우고 있어요"],q:["Which sentence means 'I came from Nepal'?","म नेपालबाट आएको हुँ कुन वाक्य हो?",["저는 네팔에서 왔어요","감사합니다","한국어를 배우고 있어요"],0]},
+    {title:"Order food and drinks",np:"खाना अर्डर गर्ने",emoji:"🍜",time:6,goal:"Ask for water, food and the bill.",intro:"Use 주세요 to politely request something. Imagine you are at a restaurant: point at the menu and practice these sentences aloud.",tip:"주세요 भनेको कृपया दिनुहोस् भन्ने हो।",phrases:["물 주세요","이거 주세요","안 매운 거 있어요?","계산해 주세요"],q:["Which phrase asks for water?","पानी दिनुहोस् कसरी भन्ने?",["이거 주세요","물 주세요","맛있어요"],1]},
+    {title:"Travel and ask directions",np:"यात्रा र बाटो सोध्ने",emoji:"🚌",time:6,goal:"Find a bus, ask a price and find the restroom.",intro:"Practice a real situation: you arrive at a bus stop, ask where the bus goes, and ask someone to let you off at your destination.",tip:"어디 भनेको कहाँ र 얼마 भनेको कति पैसा हो।",phrases:["이 버스는 어디로 가요?","얼마예요?","여기서 내려 주세요","화장실이 어디예요?"],q:["Which phrase means 'How much is it?'","कति पैसा हो भन्ने वाक्य कुन हो?",["얼마예요?","여기서 내려 주세요","물 주세요"],0]},
+    {title:"Understand and ask for help",np:"मद्दत माग्ने र बुझ्ने",emoji:"🛟",time:6,goal:"Ask people to repeat, slow down or help.",intro:"You do not need to understand everything. If someone speaks too quickly, use a polite request. Practice asking for help before you need it.",tip:"नबुझेमा फेरि वा बिस्तारै भन्न अनुरोध गर्नुहोस्।",phrases:["천천히 말씀해 주세요","다시 말해 주세요","이해 못 했어요","도와주세요!","병원이 어디예요?"],q:["Which phrase asks someone to say it again?","फेरि भन्नुहोस् भन्ने वाक्य कुन हो?",["다시 말해 주세요","아파요","감사합니다"],0]},
+    {title:"Your first Korean sentences",np:"आफ्नै कोरियन वाक्य",emoji:"🏆",time:7,goal:"Use simple polite sentence patterns.",intro:"Korean commonly ends a sentence with the verb. Start with these short examples. Replace a familiar noun with another noun to make your own sentence.",tip:"कोरियन वाक्यमा क्रिया प्रायः अन्त्यमा आउँछ।",cards:[["저는 학생이에요.","jeoneun haksaeng-ieyo","juh-neun hak-seng-ee-eh-yo","जोनुन हाक्सेङिएयो","I am a student.","म विद्यार्थी हुँ।"],["물을 마셔요.","mureul masyeoyo","moo-reul ma-shyuh-yo","मुरुल माश्योयो","I drink water.","म पानी पिउँछु।"],["시간이 없어요.","sigani eopseoyo","shee-gan-ee uhp-ssuh-yo","शिगानी अप्सोयो","I have no time.","मसँग समय छैन।"]],q:["What does 물을 마셔요 mean?","물을 마셔요 को अर्थ के हो?",["I eat rice.","I drink water.","I go to school."],1]}
+  ];
+  function firstUnfinished(){
+    const i=journey.findIndex((_,n)=>!state.journeyDone.has(n));
+    return i===-1?journey.length-1:i;
+  }
+  function levelPhase(i){return i<5?"01 · Sounds":i<10?"02 · Reading":"03 · Speaking";}
+  function journeyMap(){
+    return '<div class="journey-map">'+journey.map((l,i)=>{
+      const done=state.journeyDone.has(i), next=i===firstUnfinished()&&!done;
+      return '<button class="level-tile '+(done?'level-done':next?'level-next':'')+'" data-level="'+i+'">'+
+        '<span class="level-emoji">'+l.emoji+'</span><span class="level-info"><small>LEVEL '+String(i+1).padStart(2,"0")+' · '+l.time+' MIN</small>'+
+        '<strong>'+safe(l.title)+'</strong><span class="nepali">'+safe(l.np)+'</span></span><span class="level-status">'+(done?'✓':next?'START →':'→')+'</span></button>';
+    }).join("")+'</div>';
+  }
   function homePage() {
-    const next = courseSections.find(s => !state.complete.has(s)) || "practice";
-    return '<section class="hero">' +
-      '<div class="hero-content"><span class="hero-badge">✦ YOUR KOREAN LEARNING JOURNEY STARTS HERE</span>' +
-      '<h1>From <em>अन्न्योङ</em> to<br/> <span class="korean" lang="ko">안녕하세요!</span></h1>' +
-      '<p>Learn Korean one simple step at a time. Every lesson has Korean text, English and Nepali meaning, pronunciation guides, and a listen button.</p>' +
-      '<button class="btn btn-light" data-go="' + next + '">Continue learning →</button></div>' +
-      '<div class="hero-illustration" aria-hidden="true"><span class="korean">가</span><small>Learn with confidence ✨</small></div></section>' +
-      '<div class="stat-row"><div class="stat-card"><div class="stat-icon">가</div><div><strong>40</strong><small>Hangul letters</small></div></div>' +
-      '<div class="stat-card"><div class="stat-icon">♬</div><div><strong>31</strong><small>Survival phrases</small></div></div>' +
-      '<div class="stat-card"><div class="stat-icon">◷</div><div><strong>12</strong><small>Weeks of guidance</small></div></div></div>' +
-      '<div class="section-head"><div><h2>Your step-by-step learning path</h2><p>Start with sounds, then make sentences, then use Korean in real life.</p></div></div>' +
-      '<div class="path-grid">' +
-      pathCard("01", "Master Hangul", "All 40 letters, syllable blocks, batchim and pronunciation.", "letters", "Start with letters") +
-      pathCard("02", "Speak every day", "Greetings, transport, food, shopping and useful grammar.", "phrases", "Explore phrases") +
-      pathCard("03", "Practice & progress", "Flashcards, quick quizzes and a realistic 12-week routine.", "practice", "Start practicing") +
-      '</div><div class="tip-card"><strong>💡 Today’s 20-minute routine</strong>' +
-      '<p>5 minutes: review letters · 5 minutes: listen and repeat · 5 minutes: write 5 words · 5 minutes: test yourself. Learn Korean aloud, not just by reading.</p></div>' +
-      '<div class="notice"><strong>Pronunciation note:</strong> English and Nepali spellings are learning aids, not exact Korean sounds. Use the 🔊 button and imitate the Korean audio. Some sounds do not exist exactly in English or Nepali.</div>';
+    const next=firstUnfinished(), done=state.journeyDone.size, finished=done===journey.length;
+    return '<section class="welcome-hero"><div class="welcome-copy"><span class="hero-badge">🇳🇵 &nbsp; MADE FOR NEPALI LEARNERS</span>'+
+      '<h1>Learn Korean.<br/><em>One small step at a time.</em></h1>'+
+      '<p class="nepali welcome-nepali">शून्यबाट कोरियन सिकौँ — एक पटकमा एउटा सानो पाठ।</p>'+
+      '<p>No previous experience needed. Learn a few sounds, listen, repeat, play a quick challenge, and move to the next level.</p>'+
+      '<div class="btn-row"><button class="btn btn-light" data-level="'+next+'">'+(finished?"🎉 Review your journey":done?"▶ Continue level "+(next+1):"🚀 Start here · Level 1")+'</button>'+
+      '<button class="hero-outline" data-go="letters">I already know Hangul →</button></div></div>'+
+      '<div class="welcome-art" aria-hidden="true"><span class="floating-chip chip-one">안녕!</span><div class="hangul-orbit"><span>한</span><small>HELLO, KOREAN!</small></div><span class="floating-chip chip-two">가 + 나</span></div></section>'+
+      '<div class="journey-stats"><div><span>🗺️</span><strong>'+done+' / '+journey.length+'</strong><small>Levels completed</small></div><div><span>⭐</span><strong>'+done*10+' XP</strong><small>Learning points</small></div><div><span>⏱️</span><strong>5–7 min</strong><small>Typical mini-lesson</small></div></div>'+
+      '<div class="beginner-instructions"><h2>How to learn · कसरी सिक्ने?</h2><div class="learn-cycle">'+
+      '<div><span>👀</span><b>1. Look</b><small>Read the Korean text</small><small class="nepali">हेर्नुहोस्</small></div>'+
+      '<div><span>🔊</span><b>2. Listen</b><small>Tap the audio button</small><small class="nepali">सुन्नुहोस्</small></div>'+
+      '<div><span>🗣️</span><b>3. Repeat</b><small>Speak and write</small><small class="nepali">दोहोर्‍याउनुहोस्</small></div>'+
+      '<div><span>🎯</span><b>4. Play</b><small>Answer a quick challenge</small><small class="nepali">अभ्यास गर्नुहोस्</small></div></div></div>'+
+      '<div class="section-head"><div><div class="eyebrow">YOUR ADVENTURE</div><h2>Follow the learning path</h2><p>Begin at Level 1. Complete one small lesson before going forward. You can also revisit any level.</p></div><span class="count-pill">'+Math.round(done/journey.length*100)+'%</span></div>'+
+      '<div class="progress-track journey-progress"><span style="width:'+done/journey.length*100+'%"></span></div>'+
+      [0,5,10].map((n,i)=>'<h3 class="phase-title">'+['🌱 Phase 1 · Learn the sounds','📖 Phase 2 · Learn to read','💬 Phase 3 · Learn to speak'][i]+'</h3><div class="journey-map">'+journey.slice(n,i===0?5:i===1?10:journey.length).map((l,j)=>{const k=n+j;return '<button class="level-tile '+(state.journeyDone.has(k)?'level-done':k===next&&!finished?'level-next':'')+'" data-level="'+k+'"><span class="level-emoji">'+l.emoji+'</span><span class="level-info"><small>LEVEL '+String(k+1).padStart(2,"0")+' · '+l.time+' MIN</small><strong>'+safe(l.title)+'</strong><span class="nepali">'+safe(l.np)+'</span></span><span class="level-status">'+(state.journeyDone.has(k)?'✓':k===next&&!finished?'START →':'→')+'</span></button>'}).join("")+'</div>').join("")+
+      '<div class="section-head"><div><h2>Explore the full learning library</h2><p>Use these whenever you want extra practice.</p></div></div><div class="path-grid">'+
+      pathCard("가","All 40 letters","Complete Hangul reference with pronunciation.","letters","Open reference")+
+      pathCard("💬","Everyday phrases","Korean, English, Nepali and audio.","phrases","Explore phrases")+
+      pathCard("🎮","Flashcards & quizzes","Practice at your own pace.","practice","Start practicing")+
+      '</div><div class="notice"><strong>Remember:</strong> English and Nepali pronunciation guides are approximate. Listen to Korean audio and imitate the sound. XP tracks completed levels, not language proficiency.</div>';
+  }
+  function lessonCards(l){
+    if(l.letters)return l.letters.map(k=>{const a=data.letters.find(x=>x.k===k);return {k:a.k,roman:a.roman,enSound:a.enSound,npSound:a.npSound,en:"Example: "+a.example,np:"उदाहरण: "+a.exampleRoman,audio:a.example.split(" / ")[0]}}); 
+    if(l.phrases)return l.phrases.map(k=>{const p=data.phrases.find(x=>x.k===k);return {...p,audio:p.k}});
+    return l.cards.map(c=>({k:c[0],roman:c[1],enSound:c[2],npSound:c[3],en:c[4],np:c[5],audio:c[0]}));
+  }
+  function journeyPage(){
+    const i=state.journeyLevel,l=journey[i], step=state.journeyStep, cards=lessonCards(l), completed=state.journeyDone.has(i);
+    const crumbs='<div class="lesson-top"><button class="btn btn-outline btn-sm" data-go="home">← All levels</button><span class="tag">'+levelPhase(i)+'</span><span class="micro">Level '+(i+1)+' / '+journey.length+' · '+l.time+' min</span></div>';
+    const steps='<div class="lesson-steps">'+["Learn","Practice","Challenge"].map((t,n)=>'<div class="mini-step '+(step===n?'current':step>n?'passed':'')+'"><span>'+(step>n?'✓':n+1)+'</span><b>'+t+'</b></div>').join("")+'</div>';
+    let body="";
+    if(step===0){
+      body='<div class="lesson-story"><span class="story-icon">'+l.emoji+'</span><div><h2>Let’s learn!</h2><p>'+safe(l.intro)+'</p><p class="nepali">'+safe(l.tip)+'</p></div></div>'+
+      '<div class="section-head"><div><h2>Listen and repeat</h2><p>Tap each speaker. Say the sound aloud three times.</p></div></div>'+
+      '<div class="mini-card-grid">'+cards.map(a=>'<article class="mini-learn-card"><div class="mini-card-top"><strong class="korean" lang="ko">'+safe(a.k)+'</strong>'+audioButton(a.audio)+'</div><span class="roman">'+safe(a.roman)+'</span><div class="mini-sound"><small>English sound</small><b>'+safe(a.enSound)+'</b></div><div class="mini-sound"><small>नेपाली उच्चारण</small><b class="nepali">'+safe(a.npSound)+'</b></div><div class="mini-meaning">'+safe(a.en)+'<br/><span class="nepali">'+safe(a.np)+'</span></div></article>').join("")+'</div>'+
+      '<div class="lesson-action"><p>Ready? Try the sounds without looking at the English.</p><button class="btn" data-journey-step="1">Practice now →</button></div>';
+    }else if(step===1){
+      body='<div class="lesson-story"><span class="story-icon">✍️</span><div><h2>Your practice mission</h2><p>Read each item, say it aloud, then check your memory. Write it on paper if possible.</p><p class="nepali">पहिले आफैं पढ्नुहोस्, अनि उत्तर हेर्नुहोस्।</p></div></div>'+
+      '<div class="recall-grid">'+cards.map((a,n)=>'<details class="recall-card"><summary><span class="korean" lang="ko">'+safe(a.k)+'</span><small>Reveal answer +</small></summary><div class="recall-answer"><b>'+safe(a.enSound)+'</b><span class="nepali">'+safe(a.npSound)+'</span><span>'+safe(a.en)+'</span><span class="nepali">'+safe(a.np)+'</span>'+audioButton(a.audio)+'</div></details>').join("")+'</div>'+
+      '<div class="lesson-action"><button class="btn btn-outline" data-journey-step="0">← Review</button><button class="btn" data-journey-step="2">🎯 Play challenge →</button></div>';
+    }else{
+      const [q,np,options,answer]=l.q;
+      body='<div class="challenge-panel"><div class="challenge-heading">🎯 MINI CHALLENGE</div><h2>'+safe(q)+'</h2><p class="nepali">'+safe(np)+'</p><div class="challenge-options">'+options.map((o,n)=>'<button class="challenge-option '+(state.journeyAnswered&&n===answer?'correct':'')+'" data-journey-answer="'+n+'" '+(state.journeyCorrect?'disabled':'')+'><span>'+String.fromCharCode(65+n)+'</span>'+safe(o)+'</button>').join("")+'</div><div id="journey-feedback" aria-live="polite">'+(state.journeyAnswered?(state.journeyCorrect?'<div class="challenge-win">🎉 잘했어요! Well done! राम्रो गर्नुभयो! <strong>+10 XP on first completion</strong></div>':'<div class="challenge-retry">Almost! Look at the correct answer and try again. फेरि प्रयास गर्नुहोस्।</div>'):'<p class="muted">Choose the correct answer. You can retry as many times as you need.</p>')+'</div><div class="lesson-action"><button class="btn btn-outline" data-journey-step="1">← Practice again</button>'+(state.journeyCorrect?'<button class="btn btn-green" data-journey-finish="1">'+(completed?'Finish review ✓':'Complete level ✓')+'</button>':'')+'</div></div>';
+    }
+    return crumbs+'<div class="lesson-title"><span>'+l.emoji+'</span><div><div class="eyebrow">LEVEL '+(i+1)+'</div><h1 class="page-heading">'+safe(l.title)+'</h1><p class="nepali">'+safe(l.np)+'</p></div></div><p class="lead">'+safe(l.goal)+'</p>'+steps+body;
+  }
+  function openLevel(i){
+    if(!Number.isInteger(i)||i<0||i>=journey.length)return;
+    state.journeyLevel=i;state.journeyStep=0;state.journeyAnswered=false;state.journeyCorrect=false;
+    go("journey");
+  }
+  function finishLevel(){
+    if(!state.journeyCorrect)return;
+    const i=state.journeyLevel,earned=!state.journeyDone.has(i);
+    state.journeyDone.add(i);persist();updateProgress();
+    toast(earned?"🎉 Level complete! +10 XP":"✓ Review complete!");
+    if(i+1<journey.length)openLevel(i+1);else go("home");
   }
   function pathCard(num, title, detail, section, action) {
     return '<article class="path-card"><div class="path-number">' + num + '</div><h3>' +
@@ -378,7 +452,7 @@
     document.querySelectorAll("[data-go].nav-item").forEach(el =>
       el.classList.toggle("active", el.dataset.go === section));
     const pages = {
-      home: homePage, letters: lettersPage, syllables: syllablesPage, batchim: batchimPage,
+      home: homePage, journey: journeyPage, letters: lettersPage, syllables: syllablesPage, batchim: batchimPage,
       phrases: phrasesPage, vocabulary: vocabularyPage, grammar: grammarPage,
       practice: practicePage, plan: planPage
     };
@@ -394,8 +468,15 @@
     if (area) area.innerHTML = practiceBody();
   }
   document.addEventListener("click", e => {
+    const level=e.target.closest("[data-level]");
+    if(level){openLevel(Number(level.dataset.level));return;}
+    const js=e.target.closest("[data-journey-step]");
+    if(js){state.journeyStep=Number(js.dataset.journeyStep);state.journeyAnswered=false;state.journeyCorrect=false;render("journey");return;}
+    const ja=e.target.closest("[data-journey-answer]");
+    if(ja&&!state.journeyCorrect){state.journeyAnswered=true;state.journeyCorrect=Number(ja.dataset.journeyAnswer)===journey[state.journeyLevel].q[3];render("journey");return;}
+    if(e.target.closest("[data-journey-finish]")){finishLevel();return;}
     const nav = e.target.closest("[data-go]");
-    if (nav) { go(nav.dataset.go); return; }
+    if (nav) { if(nav.dataset.go==="journey")openLevel(firstUnfinished());else go(nav.dataset.go); return; }
     const audio = e.target.closest("[data-audio]");
     if (audio) { speak(audio.dataset.audio); return; }
     const letterTab = e.target.closest("[data-letter-tab]");
@@ -481,5 +562,6 @@
   overlay.addEventListener("click", closeMobile);
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeMobile(); });
   window.addEventListener("hashchange", () => render(location.hash.slice(1) || "home"));
+  state.journeyLevel=firstUnfinished();
   render(location.hash.slice(1) || "home");
 })();
