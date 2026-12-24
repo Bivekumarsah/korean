@@ -1,4 +1,4 @@
-/* Korean Sathi course data. English/Nepali sound guides are approximate. */
+/* Korean Sathi course data. Sound guides are approximate. */
 window.KOREAN_DATA = {
   "letters": [
     {
@@ -1049,21 +1049,21 @@ window.KOREAN_DATA = {
     {
       "number": 1,
       "phase": 1,
-      "title": "Hangul vowels",
-      "goal": "Learn the 10 basic vowels and write each one 10 times.",
-      "task": "Read and say 10 vowel sounds daily."
+      "title": "Single consonants",
+      "goal": "Learn the 14 basic consonants in numbered order.",
+      "task": "Listen, repeat and write each consonant."
     },
     {
       "number": 2,
       "phase": 1,
-      "title": "Hangul consonants",
-      "goal": "Learn the 14 basic consonants and match them to sounds.",
-      "task": "Write 10 CV syllables: 가, 나, 다, 마..."
+      "title": "Single vowels",
+      "goal": "Learn the 10 basic vowels and their sounds.",
+      "task": "Combine familiar consonants with vowels."
     },
     {
       "number": 3,
       "phase": 1,
-      "title": "Compound & tense letters",
+      "title": "Double consonants & compound vowels",
       "goal": "Learn 11 compound vowels and 5 tense consonants.",
       "task": "Review all 40 Hangul letters."
     },
