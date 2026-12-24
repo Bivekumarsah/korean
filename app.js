@@ -261,7 +261,7 @@
       '<strong class="korean" lang="ko">' + safe(g.ex) + '</strong><span class="muted">' +
       safe(g.roman) + '</span>' + audioButton(g.ex) + '</div>' +
       '<p><b>English:</b> ' + safe(g.en) + ' <span class="muted">|</span> <b>नेपाली:</b> <span class="nepali">' +
-      safe(g.np) + '</span></p><p>' + safe(g.note) + '</p></article>').join("") + '</div>';
+      safe(g.np) + '</span></p><p><b>English sound:</b> ' + safe(g.enSound) + '<br/><b>नेपाली उच्चारण:</b> <span class="nepali">' + safe(g.npSound) + '</span></p><p>' + safe(g.note) + '</p></article>').join("") + '</div>';
   }
   function flashItems() { return state.flashDeck === "letters" ? data.letters : data.phrases; }
   function flashCardHtml() {
