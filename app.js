@@ -27,7 +27,7 @@
     catch { return {}; }
   })();
   const state = {
-    favorites:new Set(Array.isArray(stored.favorites)?stored.favorites:[]), missed:new Set(Array.isArray(stored.missed)?stored.missed:[]), studyDays:new Set(Array.isArray(stored.studyDays)?stored.studyDays:[]), labMode:"listen", labIndex:0, labAnswer:null, labTyped:"", builderC:0,builderV:0,builderT:0,
+    favorites:new Set(Array.isArray(stored.favorites)?stored.favorites:[]), missed:new Set(Array.isArray(stored.missed)?stored.missed:[]), studyDays:new Set(Array.isArray(stored.studyDays)?stored.studyDays:[]), labMode:"listen", labIndex:0, labAnswer:null, labTyped:"", labQuestion:null, builderC:0,builderV:0,builderT:0,
     journeyDone: new Set(Array.isArray(stored.journeyDone) ? stored.journeyDone.filter(n=>Number.isInteger(n)&&n>=0&&n<16) : []),
     journeyLevel: 0, journeyStep: 0, journeyAnswered: false, journeyCorrect: false,
     complete: new Set(Array.isArray(stored.complete) ? stored.complete.filter(s => courseSections.includes(s)) : []),
@@ -279,16 +279,16 @@
   function savedPage(){const list=allEntries().filter(x=>state.favorites.has(x.k));return heading("PERSONAL LIBRARY","Saved words and phrases","Save useful Korean vocabulary to review later.")+(list.length?'<div class="phrase-grid">'+list.map(x=>phraseCard(x)).join("")+'</div>':'<div class="empty-state"><h2>No saved words yet</h2><p>Use the Save button on vocabulary or phrase cards.</p><button class="btn" data-go="vocabulary">Explore vocabulary →</button></div>');}
   function labItems(){if(state.labMode==="review")return allEntries().filter(x=>state.missed.has(x.k));return data.words;}
   function labPage(){
-    const list=labItems(),a=list[state.labIndex%Math.max(1,list.length)],typing=state.labMode==="typing",review=state.labMode==="review";
+    const list=labItems(),a=state.labQuestion||list[state.labIndex%Math.max(1,list.length)],typing=state.labMode==="typing",review=state.labMode==="review";
     let body;
     if(!a)body='<div class="empty-state"><h2>No mistakes to review</h2><p>Try listening or typing first. Incorrect answers will appear here.</p></div>';
     else {const others=data.words.filter(x=>x.k!==a.k&&x.en!==a.en);const opts=[a,...others.slice((state.labIndex*3)%Math.max(1,others.length-2),(state.labIndex*3)%Math.max(1,others.length-2)+2)].sort((x,y)=>x.en.localeCompare(y.en));const answered=state.labAnswer!==null;const ok=state.labAnswer===true;
-      body='<section class="builder-panel lab-panel"><div class="eyebrow">QUESTION '+(state.labIndex%list.length+1)+' / '+list.length+'</div><h2>'+(typing?'Type the Korean word':review?'Review this word or phrase':'Listen and choose the meaning')+'</h2>'+
+      body='<section class="builder-panel lab-panel"><div class="eyebrow">QUESTION '+(state.labIndex%Math.max(1,list.length)+1)+' / '+Math.max(1,list.length)+'</div><h2>'+(typing?'Type the Korean word':review?'Review this word or phrase':'Listen and choose the meaning')+'</h2>'+
       (typing?'<div class="lab-prompt"><strong>'+safe(a.en)+'</strong><span class="nepali">'+safe(a.np)+'</span></div><form id="typing-form"><label for="korean-typing">Your Korean answer</label><input class="search" id="korean-typing" autocomplete="off" lang="ko" value="'+safe(state.labTyped)+'" placeholder="한국어" '+(answered?'disabled':'')+'><button class="btn" type="submit" '+(answered?'disabled':'')+'>Check answer</button></form><p class="micro">Use a Korean keyboard, or tap the sound button for a hint. '+audioButton(a.k)+'</p>':'<div class="lab-audio">'+audioButton(a.k,"play question")+'<span>Play Korean audio</span></div><div class="quiz-options">'+opts.map(x=>'<button class="quiz-option '+(answered&&x.k===a.k?'correct':'')+'" data-lab-answer="'+safe(x.k)+'" '+(answered?'disabled':'')+'>'+safe(x.en)+' · '+safe(x.np)+'</button>').join("")+'</div>')+
       (answered?'<div class="notice"><strong>'+(ok?'Correct!':'Review this answer:')+'</strong> '+safe(a.k)+' · '+safe(a.roman)+' · '+safe(a.npSound)+' · '+safe(a.en)+'</div><button class="btn" data-lab-next="1">Next question →</button>':'')+'</section>';}
     return heading("PRACTICE STUDIO","Practice your Korean","Build listening and recall skills. Your incorrect answers are saved for revision.")+'<div class="tabs">'+[["listen","Listening"],["typing","Korean typing"],["review","Review mistakes"]].map(x=>'<button class="tab '+(state.labMode===x[0]?'active':'')+'" data-lab-mode="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>'+body;
   }
-  function gradeLab(answer){const list=labItems(),a=list[state.labIndex%Math.max(1,list.length)];if(!a||state.labAnswer!==null)return;state.labAnswer=answer.normalize("NFC").trim()===a.k; if(state.labAnswer)state.missed.delete(a.k);else state.missed.add(a.k);recordStudy();render("lab");}
+  function gradeLab(answer){const list=labItems(),a=list[state.labIndex%Math.max(1,list.length)];if(!a||state.labAnswer!==null)return;state.labQuestion=a;state.labAnswer=answer.normalize("NFC").trim()===a.k; if(state.labAnswer)state.missed.delete(a.k);else state.missed.add(a.k);recordStudy();render("lab");}
   function progressPage(){return heading("MY LEARNING","Your progress","Track completed lessons and review what needs more practice. Progress is saved on this device.")+'<div class="dashboard-metrics"><article><small>Letters completed</small><strong>'+state.alphabetDone.size+'/40</strong></article><article><small>Study streak</small><strong>'+streak()+' days</strong></article><article><small>Practice days</small><strong>'+state.studyDays.size+'</strong></article></div><div class="module-list">'+categories.map(c=>{const l=orderedLetters.filter(a=>a.group===c[0]),n=l.filter(a=>state.alphabetDone.has(a.k)).length;return '<div class="module-row"><span class="module-copy"><strong>'+safe(c[1])+'</strong><small>'+n+' of '+l.length+' complete</small></span><span class="module-status"><span class="progress-track"><span style="width:'+n/l.length*100+'%"></span></span></span></div>'}).join("")+'</div><div class="section-head"><h2>Keep practicing</h2></div><div class="path-grid">'+pathCard("01","Review mistakes",state.missed.size+" items to revisit.","lab","Open studio")+pathCard("02","Saved vocabulary",state.favorites.size+" saved items.","saved","Review saved")+pathCard("03","Study roadmap","Plan your next twelve weeks.","plan","View plan")+'</div>';}
   function syllablesPage() {
     return heading("FOUNDATION · LESSON 02", "How to build Korean syllables",
@@ -531,9 +531,9 @@
   document.addEventListener("click", e => {
     const build=e.target.closest("[data-build-kind]");if(build){state["builder"+build.dataset.buildKind]=Number(build.dataset.buildIndex);const panel=document.querySelector(".builder-panel");if(panel)panel.outerHTML=builder();return;}
     const fav=e.target.closest("[data-favorite]");if(fav){const k=fav.dataset.favorite;if(state.favorites.has(k))state.favorites.delete(k);else state.favorites.add(k);persist();if(location.hash==="#saved")render("saved");else{fav.textContent=state.favorites.has(k)?"★ Saved":"☆ Save";fav.setAttribute("aria-pressed",String(state.favorites.has(k)));}return;}
-    const mode=e.target.closest("[data-lab-mode]");if(mode){state.labMode=mode.dataset.labMode;state.labIndex=0;state.labAnswer=null;state.labTyped="";render("lab");return;}
+    const mode=e.target.closest("[data-lab-mode]");if(mode){state.labMode=mode.dataset.labMode;state.labIndex=0;state.labQuestion=null;state.labAnswer=null;state.labTyped="";render("lab");return;}
     const la=e.target.closest("[data-lab-answer]");if(la){gradeLab(la.dataset.labAnswer);return;}
-    if(e.target.closest("[data-lab-next]")){state.labIndex++;state.labAnswer=null;state.labTyped="";render("lab");return;}
+    if(e.target.closest("[data-lab-next]")){if(state.labMode!=="review"||!state.labAnswer)state.labIndex++;state.labQuestion=null;state.labAnswer=null;state.labTyped="";render("lab");return;}
     const alpha=e.target.closest("[data-alpha-index]");
     if(alpha){openAlphabet(Number(alpha.dataset.alphaIndex));return;}
     const ans=e.target.closest("[data-alpha-answer]");
