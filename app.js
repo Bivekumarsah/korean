@@ -7,7 +7,7 @@
     home: "Dashboard", journey: "Start Here · Guided Course", alphabet: "Learn one letter at a time", letters: "40 Hangul Letters", syllables: "Build Syllables",
     batchim: "Final Consonants", phrases: "Essential Phrases",
     vocabulary: "Useful Vocabulary", grammar: "Simple Grammar",
-    practice: "Flashcards & Quiz", plan: "12-Week Roadmap"
+    practice: "Flashcards & Quiz", lab: "Practice studio", saved: "Saved words", progress: "My progress", plan: "12-Week Roadmap"
   };
   const courseSections = Object.keys(navNames).filter(k => k !== "home" && k !== "journey" && k !== "alphabet");
   const categories = [
@@ -27,6 +27,7 @@
     catch { return {}; }
   })();
   const state = {
+    favorites:new Set(Array.isArray(stored.favorites)?stored.favorites:[]), missed:new Set(Array.isArray(stored.missed)?stored.missed:[]), studyDays:new Set(Array.isArray(stored.studyDays)?stored.studyDays:[]), labMode:"listen", labIndex:0, labAnswer:null, labTyped:"", builderC:0,builderV:0,builderT:0,
     journeyDone: new Set(Array.isArray(stored.journeyDone) ? stored.journeyDone.filter(n=>Number.isInteger(n)&&n>=0&&n<16) : []),
     journeyLevel: 0, journeyStep: 0, journeyAnswered: false, journeyCorrect: false,
     complete: new Set(Array.isArray(stored.complete) ? stored.complete.filter(s => courseSections.includes(s)) : []),
@@ -41,10 +42,12 @@
   function persist() {
     try {
       localStorage.setItem("korean-sathi-v1", JSON.stringify({
-        alphabetDone: [...state.alphabetDone], journeyDone: [...state.journeyDone], complete: [...state.complete], weeks: [...state.weeks], dark: state.dark, speed: state.speed
+        favorites:[...state.favorites],missed:[...state.missed],studyDays:[...state.studyDays],alphabetDone: [...state.alphabetDone], journeyDone: [...state.journeyDone], complete: [...state.complete], weeks: [...state.weeks], dark: state.dark, speed: state.speed
       }));
     } catch { /* Private browsing may disable storage. */ }
   }
+  function recordStudy(){const d=new Date();state.studyDays.add(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"));persist();}
+  function streak(){let d=new Date(),n=0;const key=()=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(!state.studyDays.has(key()))d.setDate(d.getDate()-1);while(state.studyDays.has(key())){n++;d.setDate(d.getDate()-1);}return n;}
   function toast(message) {
     const el = document.getElementById("toast");
     el.textContent = message;
@@ -97,7 +100,7 @@
       '<p class="lead">' + safe(lead) + '</p>';
   }
   function completion(section) {
-    if (section === "home" || section === "journey" || section === "alphabet") return "";
+    if (["home","journey","alphabet","lab","saved","progress"].includes(section)) return "";
     const checked = state.complete.has(section);
     return '<label class="completion-row"><input type="checkbox" data-complete="' + section + '"' +
       (checked ? " checked" : "") + ' /> <span><strong>Mark this lesson section complete</strong>' +
@@ -134,30 +137,18 @@
         '<strong>'+safe(l.title)+'</strong><span class="nepali">'+safe(l.np)+'</span></span><span class="level-status">'+(done?'✓':next?'START →':'→')+'</span></button>';
     }).join("")+'</div>';
   }
-  function homePage() {
-    const next=firstLetter(), done=state.alphabetDone.size, finished=done===40;
-    return '<section class="welcome-hero"><div class="welcome-copy"><span class="hero-badge">🇳🇵 &nbsp; MADE FOR NEPALI LEARNERS</span>'+
-      '<h1>Learn Korean.<br/><em>One small step at a time.</em></h1>'+
-      '<p class="nepali welcome-nepali">शून्यबाट कोरियन सिकौँ — एक पटकमा एउटा सानो पाठ।</p>'+
-      '<p>No previous experience needed. Begin with ㄱ, then ㄴ, then ㄷ. Learn one letter at a time, listen, write, and play a quick challenge.</p>'+
-      '<div class="btn-row"><button class="btn btn-light" data-alpha-index="'+next+'">'+(finished?"🎉 Review the alphabet":done?"▶ Continue letter "+(next+1):"🚀 Start here · Letter 1: ㄱ")+'</button>'+
-      '<button class="hero-outline" data-level="5">I already know Hangul →</button></div></div>'+
-      '<div class="welcome-art" aria-hidden="true"><span class="floating-chip chip-one">안녕!</span><div class="hangul-orbit"><span>한</span><small>HELLO, KOREAN!</small></div><span class="floating-chip chip-two">가 + 나</span></div></section>'+
-      '<div class="journey-stats"><div><span>🗺️</span><strong>'+done+' / 40</strong><small>Letters completed</small></div><div><span>⭐</span><strong>'+done*10+' XP</strong><small>Learning points</small></div><div><span>⏱️</span><strong>2–4 min</strong><small>Per letter</small></div></div>'+
-      '<div class="beginner-instructions"><h2>How to learn · कसरी सिक्ने?</h2><div class="learn-cycle">'+
-      '<div><span>👀</span><b>1. Look</b><small>Read the Korean text</small><small class="nepali">हेर्नुहोस्</small></div>'+
-      '<div><span>🔊</span><b>2. Listen</b><small>Tap the audio button</small><small class="nepali">सुन्नुहोस्</small></div>'+
-      '<div><span>🗣️</span><b>3. Repeat</b><small>Speak and write</small><small class="nepali">दोहोर्‍याउनुहोस्</small></div>'+
-      '<div><span>🎯</span><b>4. Play</b><small>Answer a quick challenge</small><small class="nepali">अभ्यास गर्नुहोस्</small></div></div></div>'+
-      '<div class="section-head"><div><div class="eyebrow">YOUR ADVENTURE</div><h2>Learn in this exact order</h2><p>Start with the first single consonant. Each step has its own numbered letters.</p></div><span class="count-pill">'+Math.round(done/40*100)+'%</span></div>'+
-      '<div class="progress-track journey-progress"><span style="width:'+done/40*100+'%"></span></div>'+
-      '<div class="journey-map">'+categories.map((c,n)=>{const list=orderedLetters.filter(a=>a.group===c[0]);const completed=list.filter(a=>state.alphabetDone.has(a.k)).length;return '<button class="level-tile '+(completed===list.length?'level-done':orderedLetters[next].group===c[0]?'level-next':'')+'" data-alpha-index="'+orderedLetters.indexOf(list.find(a=>!state.alphabetDone.has(a.k))||list[0])+'"><span class="level-emoji">'+(n+1)+'</span><span class="level-info"><small>STEP '+(n+1)+' · '+completed+'/'+list.length+' COMPLETED</small><strong>'+safe(c[1].replace(/^\d\.\s/,""))+'</strong><span class="korean">'+list.map(a=>a.k).join(" ")+'</span></span><span class="level-status">→</span></button>'}).join("")+'</div>'+
-      '<div class="section-head"><div><h2>After the alphabet</h2><p>Continue with reading and practical conversations.</p></div></div><div class="journey-map">'+[5,9,10,11,12,13,14,15].map((k,n)=>{const l=journey[k];return '<button class="level-tile '+(state.journeyDone.has(k)?'level-done':'')+'" data-level="'+k+'"><span class="level-emoji">'+l.emoji+'</span><span class="level-info"><small>STEP '+(n+5)+'</small><strong>'+safe(l.title)+'</strong><span class="nepali">'+safe(l.np)+'</span></span><span class="level-status">'+(state.journeyDone.has(k)?'✓':'→')+'</span></button>'}).join("")+'</div>'+
-      '<div class="section-head"><div><h2>Explore the full learning library</h2><p>Use these whenever you want extra practice.</p></div></div><div class="path-grid">'+
-      pathCard("가","All 40 letters","Complete Hangul reference with pronunciation.","letters","Open reference")+
-      pathCard("💬","Everyday phrases","Korean, English, Nepali and audio.","phrases","Explore phrases")+
-      pathCard("🎮","Flashcards & quizzes","Practice at your own pace.","practice","Start practicing")+
-      '</div><div class="notice"><strong>Remember:</strong> English and Nepali pronunciation guides are approximate. Listen to Korean audio and imitate the sound. XP tracks completed levels, not language proficiency.</div>';
+  function homePage(){
+    const n=firstLetter(),count=state.alphabetDone.size,a=orderedLetters[n],remaining=[5,9,10,11,12,13,14,15].find(k=>!state.journeyDone.has(k));
+    const action=count<40?'data-alpha-index="'+n+'"':remaining!==undefined?'data-level="'+remaining+'"':'data-go="lab"';
+    const nextTitle=count<40?'Letter '+(n+1)+' · '+a.k:remaining!==undefined?journey[remaining].title:"Practice studio";
+    return '<header class="dashboard-heading"><div><div class="eyebrow">YOUR STUDY SPACE</div><h1 class="page-heading">Learn Korean with confidence.</h1><p class="lead nepali">सजिलो तरिकाले कोरियन सिकौँ।</p></div><span class="course-label">BEGINNER · LEVEL A1 FOUNDATIONS</span></header>'+
+    '<section class="study-hero"><div><span class="hero-kicker">YOUR NEXT LESSON</span><h2>'+safe(nextTitle)+'</h2><p>'+ (count<40?'Learn one letter, listen to its sound, practice writing and answer a short question.':'Build your reading and speaking skills with practical lessons.')+'</p><div class="btn-row"><button class="btn btn-light" '+action+'>'+(count===0?'Start learning':'Continue learning')+' →</button><button class="hero-outline" data-go="letters">View alphabet</button></div></div><div class="study-glyph" aria-hidden="true">'+(count<40?a.k:'한글')+'</div></section>'+
+    '<div class="dashboard-metrics"><article><small>Hangul progress</small><strong>'+count+' <em>/ 40</em></strong><div class="progress-track"><span style="width:'+count/40*100+'%"></span></div></article><article><small>Study streak</small><strong>'+streak()+' <em>days</em></strong><p>Practice a little every day.</p></article><article><small>Learning points</small><strong>'+(count+state.journeyDone.size)*10+' <em>XP</em></strong><p>Earned by completing lessons.</p></article></div>'+
+    '<div class="section-head"><div><div class="eyebrow">01 / FOUNDATION</div><h2>Start with Hangul</h2><p>Learn the four groups in this order. Each letter has its own lesson.</p></div></div>'+
+    '<div class="module-list">'+categories.map((c,i)=>{const list=orderedLetters.filter(x=>x.group===c[0]),done=list.filter(x=>state.alphabetDone.has(x.k)).length;return '<button class="module-row" data-alpha-index="'+orderedLetters.indexOf(list.find(x=>!state.alphabetDone.has(x.k))||list[0])+'"><span class="module-no">'+String(i+1).padStart(2,"0")+'</span><span class="module-copy"><strong>'+safe(c[1].replace(/^\d\.\s/,""))+'</strong><small class="nepali">'+["एकल व्यञ्जन","एकल स्वर","दोहोरो व्यञ्जन","संयुक्त स्वर"][i]+'</small><span class="module-letters korean">'+list.map(x=>x.k).join(" ")+'</span></span><span class="module-status"><b>'+done+'/'+list.length+'</b><span class="progress-track"><span style="width:'+done/list.length*100+'%"></span></span></span><span class="module-arrow">›</span></button>'}).join("")+'</div>'+
+    '<div class="section-head"><div><div class="eyebrow">02 / READING & SPEAKING</div><h2>Continue after Hangul</h2><p>Already know the letters? You can start here.</p></div></div><div class="module-list">'+[5,9,10,11,12,13,14,15].map((k,i)=>'<button class="module-row" data-level="'+k+'"><span class="module-no">'+String(i+5).padStart(2,"0")+'</span><span class="module-copy"><strong>'+safe(journey[k].title)+'</strong><small class="nepali">'+safe(journey[k].np)+'</small></span><span class="module-status">'+(state.journeyDone.has(k)?'Completed':journey[k].time+' min')+'</span><span class="module-arrow">›</span></button>').join("")+'</div>'+
+    '<div class="section-head"><div><div class="eyebrow">03 / PRACTICE</div><h2>Build your skills</h2></div></div><div class="path-grid">'+pathCard("01","Syllable builder","Combine consonants, vowels and final sounds.","syllables","Build syllables")+pathCard("02","Practice studio","Listening, typing and reviewing mistakes.","lab","Practice now")+pathCard("03","Saved vocabulary","Keep important words and phrases together.","saved","Open saved words")+'</div>'+
+    '<div class="notice"><strong>Study method:</strong> Read → listen → repeat → write → recall. English and Nepali pronunciation guides are approximate; use Korean audio as your primary guide.</div>';
   }
   function lessonCards(l){
     if(l.letters)return l.letters.map(k=>{const a=data.letters.find(x=>x.k===k);return {k:a.k,roman:a.roman,enSound:a.enSound,npSound:a.npSound,en:"Example: "+a.example,np:"उदाहरण: "+a.exampleRoman,audio:a.example.split(" / ")[0]}}); 
@@ -192,9 +183,9 @@
   function finishLevel(){
     if(!state.journeyCorrect)return;
     const i=state.journeyLevel,earned=!state.journeyDone.has(i);
-    state.journeyDone.add(i);persist();updateProgress();
+    state.journeyDone.add(i);recordStudy();updateProgress();
     toast(earned?"🎉 Level complete! +10 XP":"✓ Review complete!");
-    if(i+1<journey.length)openLevel(i+1);else go("home");
+    const next=[5,9,10,11,12,13,14,15].find(n=>n>i);if(next!==undefined)openLevel(next);else go("home");
   }
   function pathCard(num, title, detail, section, action) {
     return '<article class="path-card"><div class="path-number">' + num + '</div><h3>' +
@@ -275,9 +266,33 @@
     document.getElementById("letter-results").innerHTML=out||'<p class="empty-state">No letters found.</p>';
     document.getElementById("letter-count").textContent=count+" letters";
   }
+
+  const initials=[..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"],medials=[..."ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"],finals=["",..."ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ"];
+  function compose(c,v,t){return String.fromCharCode(0xac00+(c*21+v)*28+t);}
+  function builder(){
+    const k=compose(state.builderC,state.builderV,state.builderT),c=initials[state.builderC],v=medials[state.builderV],t=finals[state.builderT];
+    const choices=(list,kind,selected)=>'<div class="builder-choices">'+list.map((x,i)=>'<button class="builder-key '+(i===selected?'selected':'')+'" aria-pressed="'+(i===selected)+'" data-build-kind="'+kind+'" data-build-index="'+i+'">'+(x||"None")+'</button>').join("")+'</div>';
+    return '<section class="builder-panel"><div class="eyebrow">INTERACTIVE TOOL</div><h2>Build a syllable yourself</h2><p>Choose a consonant, a vowel, and optionally a final consonant (받침).</p><div class="builder-equation"><span>'+c+'</span><i>+</i><span>'+v+'</span>'+(t?'<i>+</i><span>'+t+'</span>':'')+'<i>=</i><strong lang="ko">'+k+'</strong>'+audioButton(k)+'</div><div class="builder-note">Listen to the completed syllable. The actual pronunciation of final consonants can change in words.</div><h3>1. Initial consonant · सुरुको व्यञ्जन</h3>'+choices(initials,"C",state.builderC)+'<h3>2. Vowel · स्वर</h3>'+choices(medials,"V",state.builderV)+'<h3>3. Optional final consonant · अन्तिम व्यञ्जन</h3>'+choices(finals,"T",state.builderT)+'</section>';
+  }
+  function allEntries(){return [...data.words,...data.phrases];}
+  function favoriteButton(k){return '<button class="btn btn-outline btn-sm bookmark-button" data-favorite="'+safe(k)+'" aria-pressed="'+state.favorites.has(k)+'">'+(state.favorites.has(k)?'★ Saved':'☆ Save')+'</button>';}
+  function savedPage(){const list=allEntries().filter(x=>state.favorites.has(x.k));return heading("PERSONAL LIBRARY","Saved words and phrases","Save useful Korean vocabulary to review later.")+(list.length?'<div class="phrase-grid">'+list.map(x=>phraseCard(x)).join("")+'</div>':'<div class="empty-state"><h2>No saved words yet</h2><p>Use the Save button on vocabulary or phrase cards.</p><button class="btn" data-go="vocabulary">Explore vocabulary →</button></div>');}
+  function labItems(){if(state.labMode==="review")return allEntries().filter(x=>state.missed.has(x.k));return data.words;}
+  function labPage(){
+    const list=labItems(),a=list[state.labIndex%Math.max(1,list.length)],typing=state.labMode==="typing",review=state.labMode==="review";
+    let body;
+    if(!a)body='<div class="empty-state"><h2>No mistakes to review</h2><p>Try listening or typing first. Incorrect answers will appear here.</p></div>';
+    else {const others=data.words.filter(x=>x.k!==a.k&&x.en!==a.en);const opts=[a,...others.slice((state.labIndex*3)%Math.max(1,others.length-2),(state.labIndex*3)%Math.max(1,others.length-2)+2)].sort((x,y)=>x.en.localeCompare(y.en));const answered=state.labAnswer!==null;const ok=state.labAnswer===true;
+      body='<section class="builder-panel lab-panel"><div class="eyebrow">QUESTION '+(state.labIndex%list.length+1)+' / '+list.length+'</div><h2>'+(typing?'Type the Korean word':review?'Review this word or phrase':'Listen and choose the meaning')+'</h2>'+
+      (typing?'<div class="lab-prompt"><strong>'+safe(a.en)+'</strong><span class="nepali">'+safe(a.np)+'</span></div><form id="typing-form"><label for="korean-typing">Your Korean answer</label><input class="search" id="korean-typing" autocomplete="off" lang="ko" value="'+safe(state.labTyped)+'" placeholder="한국어" '+(answered?'disabled':'')+'><button class="btn" type="submit" '+(answered?'disabled':'')+'>Check answer</button></form><p class="micro">Use a Korean keyboard, or tap the sound button for a hint. '+audioButton(a.k)+'</p>':'<div class="lab-audio">'+audioButton(a.k,"play question")+'<span>Play Korean audio</span></div><div class="quiz-options">'+opts.map(x=>'<button class="quiz-option '+(answered&&x.k===a.k?'correct':'')+'" data-lab-answer="'+safe(x.k)+'" '+(answered?'disabled':'')+'>'+safe(x.en)+' · '+safe(x.np)+'</button>').join("")+'</div>')+
+      (answered?'<div class="notice"><strong>'+(ok?'Correct!':'Review this answer:')+'</strong> '+safe(a.k)+' · '+safe(a.roman)+' · '+safe(a.npSound)+' · '+safe(a.en)+'</div><button class="btn" data-lab-next="1">Next question →</button>':'')+'</section>';}
+    return heading("PRACTICE STUDIO","Practice your Korean","Build listening and recall skills. Your incorrect answers are saved for revision.")+'<div class="tabs">'+[["listen","Listening"],["typing","Korean typing"],["review","Review mistakes"]].map(x=>'<button class="tab '+(state.labMode===x[0]?'active':'')+'" data-lab-mode="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>'+body;
+  }
+  function gradeLab(answer){const list=labItems(),a=list[state.labIndex%Math.max(1,list.length)];if(!a||state.labAnswer!==null)return;state.labAnswer=answer.normalize("NFC").trim()===a.k; if(state.labAnswer)state.missed.delete(a.k);else state.missed.add(a.k);recordStudy();render("lab");}
+  function progressPage(){return heading("MY LEARNING","Your progress","Track completed lessons and review what needs more practice. Progress is saved on this device.")+'<div class="dashboard-metrics"><article><small>Letters completed</small><strong>'+state.alphabetDone.size+'/40</strong></article><article><small>Study streak</small><strong>'+streak()+' days</strong></article><article><small>Practice days</small><strong>'+state.studyDays.size+'</strong></article></div><div class="module-list">'+categories.map(c=>{const l=orderedLetters.filter(a=>a.group===c[0]),n=l.filter(a=>state.alphabetDone.has(a.k)).length;return '<div class="module-row"><span class="module-copy"><strong>'+safe(c[1])+'</strong><small>'+n+' of '+l.length+' complete</small></span><span class="module-status"><span class="progress-track"><span style="width:'+n/l.length*100+'%"></span></span></span></div>'}).join("")+'</div><div class="section-head"><h2>Keep practicing</h2></div><div class="path-grid">'+pathCard("01","Review mistakes",state.missed.size+" items to revisit.","lab","Open studio")+pathCard("02","Saved vocabulary",state.favorites.size+" saved items.","saved","Review saved")+pathCard("03","Study roadmap","Plan your next twelve weeks.","plan","View plan")+'</div>';}
   function syllablesPage() {
     return heading("FOUNDATION · LESSON 02", "How to build Korean syllables",
-      "Korean letters are not written in one long line like English. They combine into square syllable blocks.") +
+      "Korean letters are not written in one long line like English. They combine into square syllable blocks.") + builder() +
       '<div class="exercise-grid">' +
       '<article class="explain-card"><h3>1. Consonant + vowel (CV)</h3><p>Put a consonant and a vowel together into one block. Vowels such as ㅏ go to the right.</p>' +
       '<div class="formula korean">ㄱ + ㅏ = 가<small>g + a = ga (गा)</small></div>' +
@@ -326,7 +341,7 @@
       safe(p.np) + '</span></div><hr class="phrase-divider"/>' +
       '<div class="translation-row"><small>Say it (EN)</small><span>' + safe(p.enSound) +
       '</span></div><div class="translation-row"><small>उच्चारण (NP)</small><span class="nepali">' +
-      safe(p.npSound) + '</span></div></article>';
+      safe(p.npSound) + '</span></div><div class="bookmark-row">' + favoriteButton(p.k) + '</div></article>';
   }
   function phrasesPage() {
     return heading("EVERYDAY · LESSON 04", "Essential Korean phrases",
@@ -368,7 +383,7 @@
       '<tr><td class="korean" lang="ko">' + safe(w.k) + '<div class="micro">' + safe(w.roman) +
       '</div></td><td>' + safe(w.en) + '</td><td class="nepali">' + safe(w.np) +
       '</td><td>' + safe(w.enSound) + '</td><td class="nepali">' + safe(w.npSound) +
-      '</td><td>' + audioButton(w.k) + '</td></tr>').join("") :
+      '</td><td>' + audioButton(w.k) + favoriteButton(w.k) + '</td></tr>').join("") :
       '<tr><td colspan="6" class="empty-state">No matching vocabulary.</td></tr>';
   }
   function grammarPage() {
@@ -499,7 +514,7 @@
     const pages = {
       home: homePage, journey: journeyPage, alphabet: alphabetPage, letters: lettersPage, syllables: syllablesPage, batchim: batchimPage,
       phrases: phrasesPage, vocabulary: vocabularyPage, grammar: grammarPage,
-      practice: practicePage, plan: planPage
+      practice: practicePage, lab:labPage, saved:savedPage, progress:progressPage, plan: planPage
     };
     main.innerHTML = pages[section]() + completion(section);
     if (section === "letters") renderLetterResults();
@@ -514,11 +529,16 @@
     if (area) area.innerHTML = practiceBody();
   }
   document.addEventListener("click", e => {
+    const build=e.target.closest("[data-build-kind]");if(build){state["builder"+build.dataset.buildKind]=Number(build.dataset.buildIndex);const panel=document.querySelector(".builder-panel");if(panel)panel.outerHTML=builder();return;}
+    const fav=e.target.closest("[data-favorite]");if(fav){const k=fav.dataset.favorite;if(state.favorites.has(k))state.favorites.delete(k);else state.favorites.add(k);persist();if(location.hash==="#saved")render("saved");else{fav.textContent=state.favorites.has(k)?"★ Saved":"☆ Save";fav.setAttribute("aria-pressed",String(state.favorites.has(k)));}return;}
+    const mode=e.target.closest("[data-lab-mode]");if(mode){state.labMode=mode.dataset.labMode;state.labIndex=0;state.labAnswer=null;state.labTyped="";render("lab");return;}
+    const la=e.target.closest("[data-lab-answer]");if(la){gradeLab(la.dataset.labAnswer);return;}
+    if(e.target.closest("[data-lab-next]")){state.labIndex++;state.labAnswer=null;state.labTyped="";render("lab");return;}
     const alpha=e.target.closest("[data-alpha-index]");
     if(alpha){openAlphabet(Number(alpha.dataset.alphaIndex));return;}
     const ans=e.target.closest("[data-alpha-answer]");
     if(ans){state.alphabetAnswer=ans.dataset.alphaAnswer;const old=document.querySelector(".alphabet-options");if(old){old.querySelectorAll("button").forEach(b=>{b.classList.toggle("correct",b.dataset.alphaAnswer===state.alphabetAnswer&&state.alphabetAnswer===orderedLetters[state.alphabetIndex].k);b.classList.toggle("wrong",b.dataset.alphaAnswer===state.alphabetAnswer&&state.alphabetAnswer!==orderedLetters[state.alphabetIndex].k);});const ok=state.alphabetAnswer===orderedLetters[state.alphabetIndex].k;old.nextElementSibling.textContent=ok?"🎉 Correct! राम्रो गर्नुभयो!":"Try again! फेरि प्रयास गर्नुहोस्।";document.querySelector("[data-alpha-finish]").disabled=!ok;}return;}
-    if(e.target.closest("[data-alpha-finish]")){const i=state.alphabetIndex,a=orderedLetters[i];if(state.alphabetAnswer!==a.k)return;const fresh=!state.alphabetDone.has(a.k);state.alphabetDone.add(a.k);persist();toast(fresh?"🎉 Letter complete! +10 XP":"✓ Letter reviewed");if(i<39)openAlphabet(i+1);else go("home");return;}
+    if(e.target.closest("[data-alpha-finish]")){const i=state.alphabetIndex,a=orderedLetters[i];if(state.alphabetAnswer!==a.k)return;const fresh=!state.alphabetDone.has(a.k);state.alphabetDone.add(a.k);recordStudy();toast(fresh?"🎉 Letter complete! +10 XP":"✓ Letter reviewed");if(i<39)openAlphabet(i+1);else go("home");return;}
     if(e.target.closest("[data-clear-pad]")){const c=document.getElementById("writing-pad");if(c)c.getContext("2d").clearRect(0,0,c.width,c.height);return;}
     if(e.target.closest("[data-replay-stroke]")){document.querySelectorAll(".animated-stroke").forEach(p=>{p.style.animation="none";p.getBoundingClientRect();p.style.animation="";});return;}
     const level=e.target.closest("[data-level]");
@@ -557,7 +577,7 @@
       const answer = q.options[Number(option.dataset.answer)];
       if (answer === undefined) return;
       state.quizChosen = answer;
-      if (answer === q.answer) state.quizScore++;
+      if (answer === q.answer) state.quizScore++; recordStudy();
       refreshPractice(); return;
     }
     const quiz = e.target.closest("[data-quiz-action]");
@@ -570,6 +590,7 @@
       refreshPractice();
     }
   });
+  document.addEventListener("submit",e=>{if(e.target.id==="typing-form"){e.preventDefault();state.labTyped=document.getElementById("korean-typing").value;gradeLab(state.labTyped);}});
   document.addEventListener("input", e => {
     if (e.target.id === "letter-search") renderLetterResults();
     if (e.target.id === "phrase-search") renderPhrases();
