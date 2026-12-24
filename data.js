@@ -1138,7 +1138,9 @@ window.KOREAN_DATA = {
       "roman": "gayo",
       "en": "(I) go / (someone) goes",
       "np": "जान्छु / जान्छ",
-      "note": "A common polite everyday ending. Korean often omits the subject when it is clear."
+      "note": "A common polite everyday ending. Korean often omits the subject when it is clear.",
+      "enSound": "gah-yo",
+      "npSound": "गायो"
     },
     {
       "title": "2. Topic particle: 은 / 는",
@@ -1146,7 +1148,9 @@ window.KOREAN_DATA = {
       "roman": "jeoneun haksaeng-ieyo",
       "en": "I am a student.",
       "np": "म विद्यार्थी हुँ।",
-      "note": "Attach 는 after a vowel (저는) and 은 after a consonant. It marks what you are talking about."
+      "note": "Attach 는 after a vowel (저는) and 은 after a consonant. It marks what you are talking about.",
+      "enSound": "juh-neun hak-seng-ee-eh-yo",
+      "npSound": "जोनुन हाक्सेङिएयो"
     },
     {
       "title": "3. Subject particle: 이 / 가",
@@ -1154,7 +1158,9 @@ window.KOREAN_DATA = {
       "roman": "muri isseoyo",
       "en": "There is water.",
       "np": "पानी छ।",
-      "note": "Use 가 after a vowel and 이 after a consonant. It points to the sentence subject."
+      "note": "Use 가 after a vowel and 이 after a consonant. It points to the sentence subject.",
+      "enSound": "moo-ree ee-ssuh-yo",
+      "npSound": "मुरी इस्सोयो"
     },
     {
       "title": "4. Object particle: 을 / 를",
@@ -1162,7 +1168,9 @@ window.KOREAN_DATA = {
       "roman": "mureul masyeoyo",
       "en": "I drink water.",
       "np": "म पानी पिउँछु।",
-      "note": "Use 를 after a vowel and 을 after a consonant. It marks the thing affected by the action."
+      "note": "Use 를 after a vowel and 을 after a consonant. It marks the thing affected by the action.",
+      "enSound": "moo-reul ma-shyuh-yo",
+      "npSound": "मुरुल माश्योयो"
     },
     {
       "title": "5. Existence: 있어요 / 없어요",
@@ -1170,7 +1178,9 @@ window.KOREAN_DATA = {
       "roman": "sigani eopseoyo",
       "en": "I have no time.",
       "np": "मसँग समय छैन।",
-      "note": "있어요 means exists / have; 없어요 means does not exist / do not have."
+      "note": "있어요 means exists / have; 없어요 means does not exist / do not have.",
+      "enSound": "shee-gan-ee uhp-ssuh-yo",
+      "npSound": "शिगानी अप्सोयो"
     },
     {
       "title": "6. Request: 주세요",
@@ -1178,7 +1188,9 @@ window.KOREAN_DATA = {
       "roman": "mul juseyo",
       "en": "Water, please.",
       "np": "पानी दिनुहोस्।",
-      "note": "주세요 makes a polite request for an item. For actions, use verb + 아/어 주세요."
+      "note": "주세요 makes a polite request for an item. For actions, use verb + 아/어 주세요.",
+      "enSound": "mool joo-seh-yo",
+      "npSound": "मुल जुसेयो"
     }
   ]
 };
