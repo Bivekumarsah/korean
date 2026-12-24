@@ -19,6 +19,9 @@ A **free, beginner-friendly Korean learning website** designed especially for Ne
 
 ## Current learning platform
 
+The dashboard is a 14-stage, expandable learning map from Hangul introduction through TOPIK preparation. It recommends the next unfinished stage; stage completion is self-assessed or challenge-based, not a proficiency certificate. The Barakhari-inspired chart covers all 399 initial-consonant × vowel combinations, and beginner bridges provide eight word and six sentence exercises.
+
+
 - Numbered consonant-first Hangul course with individual writing practice.
 - Interactive Unicode syllable builder, five flashcard decks, listening and typing exercises, saved words and mistake revision.
 - TOPIK Levels 1–6 preparation roadmaps; introductory Level 1–2 classrooms with 16 grammar lessons, 40 vocabulary entries and 20 original practice questions.
@@ -68,6 +71,7 @@ The 12-week roadmap aims at **basic survival communication**, not full fluency, 
 | `topik-data.js` | Level-wise preparation roadmaps |
 | `topik-study.js` | TOPIK I introductory study materials |
 | `extra-data.js` | Number systems and conversation scenarios |
+| `beginner-data.js` | Word and sentence formation exercises |
 
 ### Add more lessons
 
