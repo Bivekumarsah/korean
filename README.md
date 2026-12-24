@@ -17,6 +17,16 @@ A **free, beginner-friendly Korean learning website** designed especially for Ne
 - **12-week survival Korean study roadmap**
 - **Saved course and week completion**, dark mode, searchable lessons and responsive mobile layout
 
+## Current learning platform
+
+- Numbered consonant-first Hangul course with individual writing practice.
+- Interactive Unicode syllable builder, five flashcard decks, listening and typing exercises, saved words and mistake revision.
+- TOPIK Levels 1–6 preparation roadmaps; introductory Level 1–2 classrooms with 16 grammar lessons, 40 vocabulary entries and 20 original practice questions.
+- Korean number systems, practical dates/time examples and eight guided conversation scenarios.
+- Local progress tracking for Hangul, TOPIK lessons, vocabulary, conversations and weekly goals.
+
+The TOPIK content is supplementary study material, not an official exhaustive syllabus or a full-length mock examination. Pronunciation cues and hand-drawn stroke guides require native-language review.
+
 ## Run locally
 
 This project uses **plain HTML, CSS and JavaScript**. No Node.js installation, account, backend, database, API keys or paid hosting are needed.
@@ -55,6 +65,9 @@ The 12-week roadmap aims at **basic survival communication**, not full fluency, 
 | `data.js` | Hangul, phrases, vocabulary, grammar and study roadmap |
 | `app.js` | Page rendering, search, audio, flashcards, quiz and progress storage |
 | `favicon.svg` | Korean Sathi favicon |
+| `topik-data.js` | Level-wise preparation roadmaps |
+| `topik-study.js` | TOPIK I introductory study materials |
+| `extra-data.js` | Number systems and conversation scenarios |
 
 ### Add more lessons
 
