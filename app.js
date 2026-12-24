@@ -7,7 +7,7 @@
     home: "Dashboard", journey: "Start Here · Guided Course", alphabet: "Learn one letter at a time", letters: "40 Hangul Letters", syllables: "Build Syllables",
     batchim: "Final Consonants", phrases: "Essential Phrases",
     vocabulary: "Useful Vocabulary", grammar: "Simple Grammar",
-    practice: "Flashcards & Quiz", lab: "Practice studio", saved: "Saved words", progress: "My progress", plan: "12-Week Roadmap", topik: "TOPIK levels & syllabus", topikstudy:"TOPIK I classroom"
+    practice: "Flashcards & Quiz", lab: "Practice studio", saved: "Saved words", progress: "My progress", plan: "12-Week Roadmap", topik: "TOPIK levels & syllabus", topikstudy:"TOPIK I classroom", numbers:"Numbers, dates & time", dialogues:"Real-life conversations"
   };
   const courseSections = Object.keys(navNames).filter(k => k !== "home" && k !== "journey" && k !== "alphabet");
   const categories = [
@@ -27,7 +27,7 @@
     catch { return {}; }
   })();
   const state = {
-    studyLevel:1, studyTab:"grammar", studyLesson:0, studyChoice:null, studyMastered:new Set(Array.isArray(stored.studyMastered)?stored.studyMastered:[]), studyVocab:new Set(Array.isArray(stored.studyVocab)?stored.studyVocab:[]), studyExam:null, studyBest:stored.studyBest&&typeof stored.studyBest==="object"?stored.studyBest:{},
+    dialogueIndex:0,dialogueTurn:0,dialogueChoice:null,dialogueDone:new Set(Array.isArray(stored.dialogueDone)?stored.dialogueDone:[]), studyLevel:1, studyTab:"grammar", studyLesson:0, studyChoice:null, studyMastered:new Set(Array.isArray(stored.studyMastered)?stored.studyMastered:[]), studyVocab:new Set(Array.isArray(stored.studyVocab)?stored.studyVocab:[]), studyExam:null, studyBest:stored.studyBest&&typeof stored.studyBest==="object"?stored.studyBest:{},
     topikLevel: Number.isInteger(stored.topikLevel)&&stored.topikLevel>=1&&stored.topikLevel<=6?stored.topikLevel:1, topikDone:new Set(Array.isArray(stored.topikDone)?stored.topikDone:[]),
     favorites:new Set(Array.isArray(stored.favorites)?stored.favorites:[]), missed:new Set(Array.isArray(stored.missed)?stored.missed:[]), studyDays:new Set(Array.isArray(stored.studyDays)?stored.studyDays:[]), labMode:"listen", labIndex:0, labAnswer:null, labTyped:"", labQuestion:null, builderC:0,builderV:0,builderT:0,
     journeyDone: new Set(Array.isArray(stored.journeyDone) ? stored.journeyDone.filter(n=>Number.isInteger(n)&&n>=0&&n<16) : []),
@@ -44,7 +44,7 @@
   function persist() {
     try {
       localStorage.setItem("korean-sathi-v1", JSON.stringify({
-        studyMastered:[...state.studyMastered],studyVocab:[...state.studyVocab],studyBest:state.studyBest,topikLevel:state.topikLevel,topikDone:[...state.topikDone],favorites:[...state.favorites],missed:[...state.missed],studyDays:[...state.studyDays],alphabetDone: [...state.alphabetDone], journeyDone: [...state.journeyDone], complete: [...state.complete], weeks: [...state.weeks], dark: state.dark, speed: state.speed
+        dialogueDone:[...state.dialogueDone],studyMastered:[...state.studyMastered],studyVocab:[...state.studyVocab],studyBest:state.studyBest,topikLevel:state.topikLevel,topikDone:[...state.topikDone],favorites:[...state.favorites],missed:[...state.missed],studyDays:[...state.studyDays],alphabetDone: [...state.alphabetDone], journeyDone: [...state.journeyDone], complete: [...state.complete], weeks: [...state.weeks], dark: state.dark, speed: state.speed
       }));
     } catch { /* Private browsing may disable storage. */ }
   }
@@ -159,8 +159,8 @@
     return l.cards.map(c=>({k:c[0],roman:c[1],enSound:c[2],npSound:c[3],en:c[4],np:c[5],audio:c[0]}));
   }
   function journeyPage(){
-    const i=state.journeyLevel,l=journey[i], step=state.journeyStep, cards=lessonCards(l), completed=state.journeyDone.has(i);
-    const crumbs='<div class="lesson-top"><button class="btn btn-outline btn-sm" data-go="home">← All levels</button><span class="tag">'+levelPhase(i)+'</span><span class="micro">Level '+(i+1)+' / '+journey.length+' · '+l.time+' min</span></div>';
+    const i=state.journeyLevel,l=journey[i], step=state.journeyStep, cards=lessonCards(l), completed=state.journeyDone.has(i), module=[5,9,10,11,12,13,14,15].indexOf(i)+5, guided=[5,9,10,11,12,13,14,15].includes(i), label=guided?"Module "+module:"Foundation review";
+    const crumbs='<div class="lesson-top"><button class="btn btn-outline btn-sm" data-go="home">← All levels</button><span class="tag">'+levelPhase(i)+'</span><span class="micro">'+label+' · '+l.time+' min</span></div>';
     const steps='<div class="lesson-steps">'+["Learn","Practice","Challenge"].map((t,n)=>'<div class="mini-step '+(step===n?'current':step>n?'passed':'')+'"><span>'+(step>n?'✓':n+1)+'</span><b>'+t+'</b></div>').join("")+'</div>';
     let body="";
     if(step===0){
@@ -176,7 +176,7 @@
       const [q,np,options,answer]=l.q;
       body='<div class="challenge-panel"><div class="challenge-heading">🎯 MINI CHALLENGE</div><h2>'+safe(q)+'</h2><p class="nepali">'+safe(np)+'</p><div class="challenge-options">'+options.map((o,n)=>'<button class="challenge-option '+(state.journeyAnswered&&n===answer?'correct':'')+'" data-journey-answer="'+n+'" '+(state.journeyCorrect?'disabled':'')+'><span>'+String.fromCharCode(65+n)+'</span>'+safe(o)+'</button>').join("")+'</div><div id="journey-feedback" aria-live="polite">'+(state.journeyAnswered?(state.journeyCorrect?'<div class="challenge-win">🎉 잘했어요! Well done! राम्रो गर्नुभयो! <strong>+10 XP on first completion</strong></div>':'<div class="challenge-retry">Almost! Look at the correct answer and try again. फेरि प्रयास गर्नुहोस्।</div>'):'<p class="muted">Choose the correct answer. You can retry as many times as you need.</p>')+'</div><div class="lesson-action"><button class="btn btn-outline" data-journey-step="1">← Practice again</button>'+(state.journeyCorrect?'<button class="btn btn-green" data-journey-finish="1">'+(completed?'Finish review ✓':'Complete level ✓')+'</button>':'')+'</div></div>';
     }
-    return crumbs+'<div class="lesson-title"><span>'+l.emoji+'</span><div><div class="eyebrow">LEVEL '+(i+1)+'</div><h1 class="page-heading">'+safe(l.title)+'</h1><p class="nepali">'+safe(l.np)+'</p></div></div><p class="lead">'+safe(l.goal)+'</p>'+steps+body;
+    return crumbs+'<div class="lesson-title"><span>'+l.emoji+'</span><div><div class="eyebrow">'+label.toUpperCase()+'</div><h1 class="page-heading">'+safe(l.title)+'</h1><p class="nepali">'+safe(l.np)+'</p></div></div><p class="lead">'+safe(l.goal)+'</p>'+steps+body;
   }
   function openLevel(i){
     if(!Number.isInteger(i)||i<0||i>=journey.length)return;
@@ -292,7 +292,7 @@
     return heading("PRACTICE STUDIO","Practice your Korean","Build listening and recall skills. Your incorrect answers are saved for revision.")+'<div class="tabs">'+[["listen","Listening"],["typing","Korean typing"],["review","Review mistakes"]].map(x=>'<button class="tab '+(state.labMode===x[0]?'active':'')+'" data-lab-mode="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>'+body;
   }
   function gradeLab(answer){const list=labItems(),a=list[state.labIndex%Math.max(1,list.length)];if(!a||state.labAnswer!==null)return;state.labQuestion=a;state.labAnswer=answer.normalize("NFC").trim()===a.k; if(state.labAnswer)state.missed.delete(a.k);else state.missed.add(a.k);recordStudy();render("lab");}
-  function progressPage(){return heading("MY LEARNING","Your progress","Track completed lessons and review what needs more practice. Progress is saved on this device.")+'<div class="dashboard-metrics"><article><small>Letters completed</small><strong>'+state.alphabetDone.size+'/40</strong></article><article><small>Study streak</small><strong>'+streak()+' days</strong></article><article><small>Practice days</small><strong>'+state.studyDays.size+'</strong></article></div><div class="module-list">'+categories.map(c=>{const l=orderedLetters.filter(a=>a.group===c[0]),n=l.filter(a=>state.alphabetDone.has(a.k)).length;return '<div class="module-row"><span class="module-copy"><strong>'+safe(c[1])+'</strong><small>'+n+' of '+l.length+' complete</small></span><span class="module-status"><span class="progress-track"><span style="width:'+n/l.length*100+'%"></span></span></span></div>'}).join("")+'</div><div class="section-head"><h2>Keep practicing</h2></div><div class="path-grid">'+pathCard("01","Review mistakes",state.missed.size+" items to revisit.","lab","Open studio")+pathCard("02","Saved vocabulary",state.favorites.size+" saved items.","saved","Review saved")+pathCard("03","Study roadmap","Plan your next twelve weeks.","plan","View plan")+'</div>';}
+  function progressPage(){return heading("MY LEARNING","Your progress","Track completed lessons and review what needs more practice. Progress is saved on this device.")+'<div class="dashboard-metrics"><article><small>Letters completed</small><strong>'+state.alphabetDone.size+'/40</strong></article><article><small>Study streak</small><strong>'+streak()+' days</strong></article><article><small>Practice days</small><strong>'+state.studyDays.size+'</strong></article></div><div class="module-list">'+categories.map(c=>{const l=orderedLetters.filter(a=>a.group===c[0]),n=l.filter(a=>state.alphabetDone.has(a.k)).length;return '<div class="module-row"><span class="module-copy"><strong>'+safe(c[1])+'</strong><small>'+n+' of '+l.length+' complete</small></span><span class="module-status"><span class="progress-track"><span style="width:'+n/l.length*100+'%"></span></span></span></div>'}).join("")+'</div><div class="section-head"><h2>Course and TOPIK progress</h2></div><div class="dashboard-metrics"><article><small>Guided modules</small><strong>'+[5,9,10,11,12,13,14,15].filter(i=>state.journeyDone.has(i)).length+'/8</strong></article><article><small>TOPIK grammar</small><strong>'+state.studyMastered.size+'/'+window.TOPIK_STUDY.lessons.length+'</strong></article><article><small>TOPIK vocabulary</small><strong>'+state.studyVocab.size+'/'+window.TOPIK_STUDY.vocab.length+'</strong></article><article><small>Weekly goals</small><strong>'+state.weeks.size+'/12</strong></article><article><small>Conversations</small><strong>'+state.dialogueDone.size+'/'+window.KOREAN_EXTRA.dialogues.length+'</strong></article><article><small>TOPIK best scores</small><p>Level 1: '+(state.studyBest[1]??"—")+'/10 · Level 2: '+(state.studyBest[2]??"—")+'/10</p></article></div><div class="section-head"><h2>Keep practicing</h2></div><div class="path-grid">'+pathCard("01","Review mistakes",state.missed.size+" items to revisit.","lab","Open studio")+pathCard("02","Saved vocabulary",state.favorites.size+" saved items.","saved","Review saved")+pathCard("03","Study roadmap","Plan your next twelve weeks.","plan","View plan")+'</div>';}
   function syllablesPage() {
     return heading("FOUNDATION · LESSON 02", "How to build Korean syllables",
       "Korean letters are not written in one long line like English. They combine into square syllable blocks.") + builder() +
@@ -400,7 +400,7 @@
       '<p><b>English:</b> ' + safe(g.en) + ' <span class="muted">|</span> <b>नेपाली:</b> <span class="nepali">' +
       safe(g.np) + '</span></p><p><b>English sound:</b> ' + safe(g.enSound) + '<br/><b>नेपाली उच्चारण:</b> <span class="nepali">' + safe(g.npSound) + '</span></p><p>' + safe(g.note) + '</p></article>').join("") + '</div>';
   }
-  function flashItems() { return state.flashDeck === "letters" ? data.letters : data.phrases; }
+  function flashItems(){return ({letters:orderedLetters,phrases:data.phrases,words:data.words,topik1:window.TOPIK_STUDY.vocab.filter(x=>x.level===1),topik2:window.TOPIK_STUDY.vocab.filter(x=>x.level===2)})[state.flashDeck]||orderedLetters;}
   function flashCardHtml() {
     const deck = flashItems();
     const current = deck[state.flashIndex % deck.length];
@@ -419,7 +419,7 @@
     }
     return '<div class="flash-wrap"><div class="quiz-meta"><span>Card ' + (state.flashIndex + 1) +
       ' / ' + deck.length + '</span><span>' +
-      (state.flashDeck === "letters" ? "Hangul letters" : "Survival phrases") + '</span></div>' +
+      ({letters:"Hangul letters",phrases:"Survival phrases",words:"Daily vocabulary",topik1:"TOPIK 1 vocabulary",topik2:"TOPIK 2 vocabulary"}[state.flashDeck]) + '</span></div>' +
       '<div class="flash-card"><div class="flash-label">READ & SAY THIS IN KOREAN</div>' +
       '<div class="flash-ko korean" lang="ko">' + safe(current.k) + '</div>' +
       audioButton(state.flashDeck === "letters" ? current.example.split(" / ")[0] : current.k) +
@@ -485,13 +485,11 @@
       '" data-practice-tab="quiz">◎ 10-question quiz</button></div>' +
       '<div id="practice-area">' + practiceBody() + '</div>';
   }
-  function practiceBody() {
-    if (state.practiceTab === "quiz") return quizHtml();
-    return '<div class="tabs"><button class="tab ' + (state.flashDeck === "letters" ? "active" : "") +
-      '" data-flash-deck="letters">40 letters</button><button class="tab ' +
-      (state.flashDeck === "phrases" ? "active" : "") +
-      '" data-flash-deck="phrases">31 phrases</button></div>' + flashCardHtml();
+  function practiceBody(){
+    if(state.practiceTab==="quiz")return quizHtml();
+    return '<div class="tabs">'+[["letters","40 letters"],["phrases","31 phrases"],["words","Daily vocabulary"],["topik1","TOPIK 1 words"],["topik2","TOPIK 2 words"]].map(([key,label])=>'<button class="tab '+(state.flashDeck===key?"active":"")+'" data-flash-deck="'+key+'">'+label+'</button>').join("")+'</div>'+flashCardHtml();
   }
+  function weekLinks(n){const links={1:[["alphabet","Start consonants"]],2:[["letters","Study vowels"]],3:[["letters","Double & compound letters"]],4:[["syllables","Syllables"],["batchim","Batchim"]],5:[["phrases","Greetings"],["topikstudy","Grammar"]],6:[["numbers","Numbers & time"]],7:[["phrases","Food phrases"],["dialogues","Role-play"]],8:[["dialogues","Travel dialogue"]],9:[["dialogues","Conversation practice"]],10:[["topikstudy","Grammar classroom"]],11:[["lab","Listening"]],12:[["dialogues","Real-life scenarios"],["practice","Review quiz"]]};return (links[n]||[]).map(([page,label])=>'<button class="inline-link" data-go="'+page+'">'+label+' →</button>').join("");}
   function planPage() {
     return heading("ROADMAP · LESSON 08", "Your 12-week survival Korean plan",
       "A practical three-month plan for living and studying in Korea. Aim for 20–30 minutes every day, with listening and speaking practice.") +
@@ -503,7 +501,7 @@
       '<div class="week-grid">' + data.weeks.filter(w => w.phase === phase).map(w =>
       '<article class="week-card"><span class="week-num">W' + w.number + '</span>' +
       '<div><h3>' + safe(w.title) + '</h3><p>' + safe(w.goal) + '</p><small>Daily task: ' +
-      safe(w.task) + '</small></div><input aria-label="Mark week ' + w.number +
+      safe(w.task) + '</small><div class="week-links">'+weekLinks(w.number)+'</div></div><input aria-label="Mark week ' + w.number +
       ' complete" type="checkbox" data-week="' + w.number + '"' +
       (state.weeks.has(w.number) ? " checked" : "") + '/></article>').join("") + '</div>').join("") +
       '<div class="tip-card"><strong>🎯 Your graduation challenge</strong><p>Introduce yourself, ask for directions, buy a ticket, order food, explain that you do not understand and ask someone to speak slowly — all in Korean.</p></div>';
@@ -528,6 +526,19 @@
       else{const q=e.questions[e.index], answered=e.answers[e.index]!==undefined;body='<section class="classroom-content"><div class="quiz-meta"><span>Question '+(e.index+1)+' / '+e.questions.length+'</span><span>'+safe(q.skill.toUpperCase())+'</span></div><div class="progress-track"><span style="width:'+e.index/e.questions.length*100+'%"></span></div>'+(q.skill==="listening"?'<div class="lab-audio">'+audioButton(q.text,"play listening question")+'<span>Listen to the Korean sentence</span></div>':'<div class="classroom-example"><strong class="korean" lang="ko">'+safe(q.text)+'</strong></div>')+'<h2>'+safe(q.prompt)+'</h2><div class="quiz-options">'+q.options.map((o,i)=>'<button class="quiz-option '+(answered?(i===q.answer?"correct":i===e.answers[e.index]?"wrong":""):"")+'" data-study-exam-answer="'+i+'" '+(answered?"disabled":"")+'>'+safe(o)+'</button>').join("")+'</div>'+(answered?'<div class="notice"><strong>'+safe(q.text)+'</strong><p>'+safe(q.why)+'</p></div><button class="btn" data-study-exam-next="1">'+(e.index===e.questions.length-1?"See result":"Next question →")+'</button>':'')+'</section>';}
     }
     return heading("TOPIK I · CLASSROOM","Learn by level","Study grammar, vocabulary and short reading/listening tests. Korean, English and Nepali are included throughout.")+'<div class="btn-row"><button class="btn btn-outline" data-go="topik">← Level roadmap</button>'+[1,2].map(n=>'<button class="tab '+(n===level?"active":"")+'" data-study-level="'+n+'" aria-pressed="'+(n===level)+'">Level '+n+'</button>').join("")+'</div><div class="dashboard-metrics"><article><small>Grammar mastered</small><strong>'+learned+'/'+lessons.length+'</strong></article><article><small>Vocabulary remembered</small><strong>'+known+'/'+vocab.length+'</strong></article><article><small>Best practice result</small><strong>'+(state.studyBest[level]===undefined?"—":state.studyBest[level]+"/10")+'</strong></article></div><div class="tabs">'+tabs.map(t=>'<button class="tab '+(t[0]===state.studyTab?"active":"")+'" data-study-tab="'+t[0]+'">'+t[1]+'</button>').join("")+'</div>'+body;
+  }
+  function numbersPage(){
+    const sets=window.KOREAN_EXTRA.numbers;
+    return heading("FOUNDATION · PRACTICAL NUMBERS","Numbers, dates and time","Korean has two number systems. Learn when to use each before memorizing larger numbers.")+
+    '<div class="exercise-grid"><article class="explain-card"><h3>Native Korean · 고유어</h3><p>Use for hours and many counters. Before counters, 하나, 둘, 셋, 넷, 스물 become 한, 두, 세, 네, 스무.</p><p class="nepali">घण्टा र धेरै वस्तु गन्न स्थानीय कोरियन सङ्ख्या प्रयोग हुन्छ।</p></article><article class="explain-card"><h3>Sino-Korean · 한자어</h3><p>Use for minutes, prices, dates, phone numbers and many measurements.</p><p class="nepali">मिनेट, मूल्य, मिति र फोन नम्बरमा प्रायः चिनियाँ मूलका सङ्ख्या प्रयोग हुन्छन्।</p></article></div>'+
+    sets.map(g=>'<div class="section-head"><h2>'+safe(g.title)+'</h2></div><div class="table-scroll"><table class="word-table"><thead><tr><th>Number</th><th>Korean</th><th>Romanization</th><th>English sound</th><th>नेपाली उच्चारण</th><th>Audio</th></tr></thead><tbody>'+g.rows.map(x=>'<tr><td>'+safe(x[0])+'</td><td class="korean">'+safe(x[1])+'</td><td>'+safe(x[2])+'</td><td>'+safe(x[3])+'</td><td>'+safe(x[4])+'</td><td>'+audioButton(x[1])+'</td></tr>').join("")+'</tbody></table></div>').join("")+
+    '<div class="section-head"><h2>Use numbers in real situations</h2></div><div class="phrase-grid">'+window.KOREAN_EXTRA.numberExamples.map(phraseCard).join("")+'</div><div class="btn-row"><button class="btn" data-go="dialogues">Practice a shopping conversation →</button></div>';
+  }
+  function dialoguesPage(){
+    const scenes=window.KOREAN_EXTRA.dialogues,scene=scenes[state.dialogueIndex],turn=scene.turns[state.dialogueTurn],done=!turn;
+    return heading("REAL-LIFE PRACTICE","Conversation simulator","Choose a situation, listen to the other person and select a suitable Korean response. This is guided role-play, not speech recognition.")+
+    '<div class="module-list">'+scenes.map((x,i)=>'<button class="module-row" data-dialogue="'+i+'" aria-pressed="'+(i===state.dialogueIndex)+'"><span class="module-no">'+(i+1)+'</span><span class="module-copy"><strong>'+safe(x.title)+'</strong><small>'+safe(x.np)+'</small></span><span class="module-status">'+(state.dialogueDone.has(x.id)?"Completed":x.turns.length+" turns")+'</span><span class="module-arrow">›</span></button>').join("")+'</div>'+
+    '<section class="classroom-content dialogue-content"><div class="eyebrow">'+safe(scene.title)+'</div>'+(done?'<h2>Conversation completed!</h2><p>Repeat the dialogue aloud and try a different situation.</p><button class="btn" data-dialogue="'+state.dialogueIndex+'">Practice again</button>':'<div class="quiz-meta"><span>Turn '+(state.dialogueTurn+1)+' / '+scene.turns.length+'</span></div><div class="classroom-example"><small>THE OTHER PERSON</small><div class="row-example"><strong class="korean">'+safe(turn.prompt[0])+'</strong>'+audioButton(turn.prompt[0])+'</div><p>'+safe(turn.prompt[1])+' · '+safe(turn.prompt[2])+'</p></div><h3>Choose your response</h3><div class="quiz-options">'+turn.options.map((x,i)=>'<button class="quiz-option '+(state.dialogueChoice===i?(i===turn.answer?"correct":"wrong"):"")+'" data-dialogue-answer="'+i+'">'+safe(x[0])+'<small class="dialogue-meaning">'+safe(x[1])+' · '+safe(x[2])+'</small></button>').join("")+'</div>'+(state.dialogueChoice!==null?'<div class="notice">'+(state.dialogueChoice===turn.answer?'<strong>Correct!</strong> '+safe(turn.why)+' '+audioButton(turn.options[turn.answer][0]):'Try again. Choose the response that fits the situation.')+'</div>':'')+'<button class="btn" data-dialogue-next="1" '+(state.dialogueChoice!==turn.answer?"disabled":"")+'>Next →</button>')+'</section>';
   }
   function topikPage(){
     const levels=window.TOPIK_LEVELS, l=levels[state.topikLevel-1], done=l.units.filter((_,i)=>state.topikDone.has(l.n+"-"+i)).length;
@@ -555,7 +566,7 @@
     const pages = {
       home: homePage, journey: journeyPage, alphabet: alphabetPage, letters: lettersPage, syllables: syllablesPage, batchim: batchimPage,
       phrases: phrasesPage, vocabulary: vocabularyPage, grammar: grammarPage,
-      practice: practicePage, lab:labPage, saved:savedPage, progress:progressPage, plan: planPage, topik:topikPage, topikstudy:topikStudyPage
+      practice: practicePage, lab:labPage, saved:savedPage, progress:progressPage, plan: planPage, topik:topikPage, topikstudy:topikStudyPage,numbers:numbersPage,dialogues:dialoguesPage
     };
     main.innerHTML = pages[section]() + completion(section);
     main.dataset.page=section; document.title=navNames[section]+" | Korean Sathi";
@@ -581,6 +592,9 @@
     if(e.target.closest("[data-study-start]")){state.studyExam={questions:window.TOPIK_STUDY.questions.filter(x=>x.level===state.studyLevel),index:0,answers:[],finished:false};render("topikstudy");return;}
     const sea=e.target.closest("[data-study-exam-answer]");if(sea&&state.studyExam){const ex=state.studyExam;if(ex.answers[ex.index]===undefined){ex.answers[ex.index]=Number(sea.dataset.studyExamAnswer);render("topikstudy");}return;}
     if(e.target.closest("[data-study-exam-next]")&&state.studyExam){const ex=state.studyExam;if(ex.answers[ex.index]!==undefined){if(ex.index===ex.questions.length-1){ex.finished=true;const score=ex.questions.filter((q,i)=>ex.answers[i]===q.answer).length;state.studyBest[state.studyLevel]=Math.max(state.studyBest[state.studyLevel]||0,score);recordStudy();}else ex.index++;render("topikstudy");}return;}
+    const ds=e.target.closest("[data-dialogue]");if(ds){state.dialogueIndex=Number(ds.dataset.dialogue);state.dialogueTurn=0;state.dialogueChoice=null;render("dialogues");return;}
+    const dc=e.target.closest("[data-dialogue-answer]");if(dc){state.dialogueChoice=Number(dc.dataset.dialogueAnswer);render("dialogues");return;}
+    if(e.target.closest("[data-dialogue-next]")){const scene=window.KOREAN_EXTRA.dialogues[state.dialogueIndex],turn=scene.turns[state.dialogueTurn];if(turn&&state.dialogueChoice===turn.answer){state.dialogueTurn++;state.dialogueChoice=null;if(state.dialogueTurn===scene.turns.length){state.dialogueDone.add(scene.id);recordStudy();}render("dialogues");}return;}
     const tl=e.target.closest("[data-topik-level]");if(tl){state.topikLevel=Number(tl.dataset.topikLevel);persist();render("topik");return;}
     const build=e.target.closest("[data-build-kind]");if(build){state["builder"+build.dataset.buildKind]=Number(build.dataset.buildIndex);const panel=document.querySelector(".builder-panel");if(panel)panel.outerHTML=builder();return;}
     const fav=e.target.closest("[data-favorite]");if(fav){const k=fav.dataset.favorite;if(state.favorites.has(k))state.favorites.delete(k);else state.favorites.add(k);persist();if(location.hash==="#saved")render("saved");else{fav.textContent=state.favorites.has(k)?"★ Saved":"☆ Save";fav.setAttribute("aria-pressed",String(state.favorites.has(k)));}return;}
