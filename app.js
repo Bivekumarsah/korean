@@ -75,7 +75,7 @@
   }
   function audioButton(k, label) {
     return '<button class="sound-button" data-audio="' + safe(k) +
-      '" aria-label="Listen to ' + safe(label || k) + '" title="Hear in Korean">🔊</button>';
+      '" aria-label="Listen to ' + safe(label || k) + '" title="Hear in Korean"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg></button>';
   }
   function go(section) {
     if (!navNames[section]) section = "home";
@@ -389,9 +389,9 @@
   function grammarPage() {
     return heading("EVERYDAY · LESSON 06", "Easy grammar for beginners",
       "You don't need advanced grammar to start speaking. Begin with six patterns that make short, polite sentences.") +
-      '<div class="notice"><strong>Word order:</strong> Korean commonly uses Subject–Object–Verb. English: “I water drink.” Korean: 저는 물을 마셔요. ("I drink water.")</div>' +
-      '<div class="panel-stack">' + data.grammar.map(g =>
-      '<article class="lesson-panel"><h3>' + safe(g.title) + '</h3><div class="example-row">' +
+      '<div class="notice"><strong>Word order:</strong> Korean commonly uses Subject–Object–Verb. English: “I drink water.” Korean: 저는 물을 마셔요. (Literally: I + water + drink.)</div>' +
+      '<div class="grammar-syntax"><div><small>SUBJECT / TOPIC</small><strong>저는</strong><span>I · म</span></div><div><small>OBJECT</small><strong>물을</strong><span>water · पानी</span></div><div><small>VERB</small><strong>마셔요</strong><span>drink · पिउँछु</span></div></div><div class="panel-stack grammar-stack">' + data.grammar.map((g,i) =>
+      '<article class="lesson-panel"><div class="eyebrow">PATTERN '+String(i+1).padStart(2,"0")+'</div><h3>' + safe(g.title) + '</h3><div class="example-row">' +
       '<strong class="korean" lang="ko">' + safe(g.ex) + '</strong><span class="muted">' +
       safe(g.roman) + '</span>' + audioButton(g.ex) + '</div>' +
       '<p><b>English:</b> ' + safe(g.en) + ' <span class="muted">|</span> <b>नेपाली:</b> <span class="nepali">' +
@@ -517,6 +517,8 @@
       practice: practicePage, lab:labPage, saved:savedPage, progress:progressPage, plan: planPage
     };
     main.innerHTML = pages[section]() + completion(section);
+    main.dataset.page=section; document.title=navNames[section]+" | Korean Sathi";
+    document.querySelectorAll(".nav-item").forEach(el=>{if(el.dataset.go===section)el.setAttribute("aria-current","page");else el.removeAttribute("aria-current");});
     if (section === "letters") renderLetterResults();
     if (section === "alphabet") initPad();
     if (section === "phrases") renderPhrases();
@@ -538,7 +540,7 @@
     if(alpha){openAlphabet(Number(alpha.dataset.alphaIndex));return;}
     const ans=e.target.closest("[data-alpha-answer]");
     if(ans){state.alphabetAnswer=ans.dataset.alphaAnswer;const old=document.querySelector(".alphabet-options");if(old){old.querySelectorAll("button").forEach(b=>{b.classList.toggle("correct",b.dataset.alphaAnswer===state.alphabetAnswer&&state.alphabetAnswer===orderedLetters[state.alphabetIndex].k);b.classList.toggle("wrong",b.dataset.alphaAnswer===state.alphabetAnswer&&state.alphabetAnswer!==orderedLetters[state.alphabetIndex].k);});const ok=state.alphabetAnswer===orderedLetters[state.alphabetIndex].k;old.nextElementSibling.textContent=ok?"🎉 Correct! राम्रो गर्नुभयो!":"Try again! फेरि प्रयास गर्नुहोस्।";document.querySelector("[data-alpha-finish]").disabled=!ok;}return;}
-    if(e.target.closest("[data-alpha-finish]")){const i=state.alphabetIndex,a=orderedLetters[i];if(state.alphabetAnswer!==a.k)return;const fresh=!state.alphabetDone.has(a.k);state.alphabetDone.add(a.k);recordStudy();toast(fresh?"🎉 Letter complete! +10 XP":"✓ Letter reviewed");if(i<39)openAlphabet(i+1);else go("home");return;}
+    if(e.target.closest("[data-alpha-finish]")){const i=state.alphabetIndex,a=orderedLetters[i];if(state.alphabetAnswer!==a.k)return;const fresh=!state.alphabetDone.has(a.k);state.alphabetDone.add(a.k);recordStudy();toast(fresh?"🎉 Letter complete! +10 XP":"✓ Letter reviewed");if(i<39)openAlphabet(i+1);else openLevel(5);return;}
     if(e.target.closest("[data-clear-pad]")){const c=document.getElementById("writing-pad");if(c)c.getContext("2d").clearRect(0,0,c.width,c.height);return;}
     if(e.target.closest("[data-replay-stroke]")){document.querySelectorAll(".animated-stroke").forEach(p=>{p.style.animation="none";p.getBoundingClientRect();p.style.animation="";});return;}
     const level=e.target.closest("[data-level]");
