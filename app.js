@@ -223,7 +223,7 @@
   function alphabetPage(){
     const i=state.alphabetIndex,a=orderedLetters[i],group=categories.findIndex(c=>c[0]===a.group),pos=letterPosition(a),total=orderedLetters.filter(l=>l.group===a.group).length,name=letterNames[a.k],done=state.alphabetDone.has(a.k);
     const alternatives=orderedLetters.filter(l=>l.group===a.group&&l.k!==a.k&&l.roman!==a.roman);
-    const options=[a,...alternatives.slice(0,2)].map(l=>l.k).sort((x,y)=>orderedLetters.findIndex(l=>l.k===x)-orderedLetters.findIndex(l=>l.k===y));
+    const offset=i%Math.max(1,alternatives.length-1);const options=[...alternatives.slice(offset,offset+2).map(l=>l.k)];options.splice(i%3,0,a.k);
     const correct=state.alphabetAnswer===a.k;
     return '<div class="lesson-top"><button class="btn btn-outline btn-sm" data-go="letters">← All 40 letters</button><span class="tag">STEP '+(group+1)+' OF 4</span><span class="micro">Letter '+(i+1)+' / 40</span></div>'+
     '<div class="alphabet-progress"><div><b>'+safe(categories[group][1])+'</b><span>Letter '+pos+' of '+total+' · '+state.alphabetDone.size+'/40 completed</span></div><div class="progress-track"><span style="width:'+state.alphabetDone.size/40*100+'%"></span></div></div>'+
@@ -231,9 +231,9 @@
     (name?'<div class="letter-name"><strong lang="ko">'+name[0]+'</strong><span>'+name[1]+' · '+name[2]+'</span>'+audioButton(name[0],"letter name")+'</div>':'<div class="letter-name"><strong>'+safe(a.roman)+'</strong><span>Vowel sound · स्वर</span></div>')+
     '<div class="alphabet-sounds"><div><small>English sound</small><strong>'+safe(a.enSound)+'</strong></div><div><small>नेपाली उच्चारण</small><strong class="nepali">'+safe(a.npSound)+'</strong></div></div>'+
     '<div class="example-listen"><span>🔊 Listen and repeat 3 times · उदाहरण</span><strong class="korean">'+safe(a.example)+'</strong><span>'+safe(a.exampleRoman)+'</span>'+audioButton(a.example.split(" / ")[0],"sample syllable")+'</div></div>'+
-    '<section class="alphabet-panel"><h2>✍️ How to write · कसरी लेख्ने?</h2>'+writingDemo(a.k)+'<button class="btn btn-outline btn-sm" data-replay-stroke="1">↻ Replay writing</button><h3>Try writing it yourself</h3><p class="muted">Copy the letter five times on paper, or draw in the practice box.</p><canvas id="writing-pad" width="640" height="220" aria-label="Freehand letter writing practice"></canvas><div class="btn-row"><button class="btn btn-outline btn-sm" data-clear-pad="1">Clear drawing</button><span class="micro">Free practice — not automatically graded</span></div></section>'+
+    '<section class="alphabet-panel"><h2>✍️ How to write · कसरी लेख्ने?</h2>'+writingDemo(a.k)+'<button class="btn btn-outline btn-sm" data-replay-stroke="1" '+(!strokeMap[a.k]?"hidden":"")+'>↻ Replay writing</button><h3>Try writing it yourself</h3><p class="muted">Copy the letter five times on paper, or draw in the practice box.</p><canvas id="writing-pad" width="640" height="220" aria-label="Freehand letter writing practice"></canvas><div class="btn-row"><button class="btn btn-outline btn-sm" data-clear-pad="1">Clear drawing</button><span class="micro">Free practice — not automatically graded</span></div></section>'+
     '<section class="alphabet-panel"><h2>💡 Remember it</h2><p>Look at the shape <strong class="korean">'+a.k+'</strong>, say <strong>'+safe(a.enSound)+'</strong>, and recall <strong class="nepali">'+safe(a.npSound)+'</strong>. '+(parts[a.k]?'Think of its component shapes: '+parts[a.k].join(" + ")+'.':'Repeat the shape and sound together three times.')+'</p></section>'+
-    '<section class="alphabet-panel"><h2>🎯 Quick challenge</h2><p>Which letter matches the sound <b>'+safe(a.roman)+'</b> ('+safe(a.npSound)+')?</p><div class="alphabet-options">'+options.map(k=>'<button class="challenge-option '+(state.alphabetAnswer===k?(correct?'correct':'wrong'):'')+'" data-alpha-answer="'+k+'">'+k+'</button>').join("")+'</div><p role="status">'+(state.alphabetAnswer===null?'Choose a letter.':correct?'🎉 Correct! राम्रो गर्नुभयो!':'Try again! फेरि प्रयास गर्नुहोस्।')+'</p></section>'+
+    '<section class="alphabet-panel"><h2>🎯 Quick challenge</h2><p>Which letter uses the romanization <b>'+safe(a.roman)+'</b> in this lesson? <span class="nepali">यो पाठमा दिइएको रोमन अक्षर कुन हो?</span></p><div class="alphabet-options">'+options.map(k=>'<button class="challenge-option '+(state.alphabetAnswer===k?(correct?'correct':'wrong'):'')+'" data-alpha-answer="'+k+'">'+k+'</button>').join("")+'</div><p role="status">'+(state.alphabetAnswer===null?'Choose a letter.':correct?'🎉 Correct! राम्रो गर्नुभयो!':'Try again! फेरि प्रयास गर्नुहोस्।')+'</p></section>'+
     '<div class="lesson-action"><button class="btn btn-outline" data-alpha-index="'+(i-1)+'" '+(i===0?'disabled':'')+'>← Previous letter</button><button class="btn btn-green" data-alpha-finish="1" '+(!correct?'disabled':'')+'>'+(i===39?'Complete alphabet ✓':'Complete & next letter →')+'</button></div><p class="micro">Answer the challenge correctly to mark this letter complete. You can open any letter from the numbered reference.</p>'+
     '<div class="alphabet-index">'+orderedLetters.map((l,n)=>'<button data-alpha-index="'+n+'" class="'+(n===i?'current ':'')+(state.alphabetDone.has(l.k)?'known':'')+'"><small>'+(n+1)+'</small><b>'+l.k+'</b></button>').join("")+'</div>';
   }
@@ -277,14 +277,14 @@
   function allEntries(){return [...data.words,...data.phrases];}
   function favoriteButton(k){return '<button class="btn btn-outline btn-sm bookmark-button" data-favorite="'+safe(k)+'" aria-pressed="'+state.favorites.has(k)+'">'+(state.favorites.has(k)?'★ Saved':'☆ Save')+'</button>';}
   function savedPage(){const list=allEntries().filter(x=>state.favorites.has(x.k));return heading("PERSONAL LIBRARY","Saved words and phrases","Save useful Korean vocabulary to review later.")+(list.length?'<div class="phrase-grid">'+list.map(x=>phraseCard(x)).join("")+'</div>':'<div class="empty-state"><h2>No saved words yet</h2><p>Use the Save button on vocabulary or phrase cards.</p><button class="btn" data-go="vocabulary">Explore vocabulary →</button></div>');}
-  function labItems(){if(state.labMode==="review")return allEntries().filter(x=>state.missed.has(x.k));return data.words;}
+  function labItems(){if(state.labMode==="review")return [...data.letters.map(x=>({...x,en:x.roman,np:x.npSound,audio:x.example.split(" / ")[0]})),...allEntries()].filter(x=>state.missed.has(x.k));return data.words;}
   function labPage(){
     const list=labItems(),a=state.labQuestion||list[state.labIndex%Math.max(1,list.length)],typing=state.labMode==="typing",review=state.labMode==="review";
     let body;
     if(!a)body='<div class="empty-state"><h2>No mistakes to review</h2><p>Try listening or typing first. Incorrect answers will appear here.</p></div>';
-    else {const others=data.words.filter(x=>x.k!==a.k&&x.en!==a.en);const opts=[a,...others.slice((state.labIndex*3)%Math.max(1,others.length-2),(state.labIndex*3)%Math.max(1,others.length-2)+2)].sort((x,y)=>x.en.localeCompare(y.en));const answered=state.labAnswer!==null;const ok=state.labAnswer===true;
+    else {const others=(a.group?data.letters.map(x=>({...x,en:x.roman,np:x.npSound})):data.words).filter(x=>x.k!==a.k&&x.en!==a.en);const opts=[a,...others.slice((state.labIndex*3)%Math.max(1,others.length-2),(state.labIndex*3)%Math.max(1,others.length-2)+2)].sort((x,y)=>x.en.localeCompare(y.en));const answered=state.labAnswer!==null;const ok=state.labAnswer===true;
       body='<section class="builder-panel lab-panel"><div class="eyebrow">QUESTION '+(state.labIndex%Math.max(1,list.length)+1)+' / '+Math.max(1,list.length)+'</div><h2>'+(typing?'Type the Korean word':review?'Review this word or phrase':'Listen and choose the meaning')+'</h2>'+
-      (typing?'<div class="lab-prompt"><strong>'+safe(a.en)+'</strong><span class="nepali">'+safe(a.np)+'</span></div><form id="typing-form"><label for="korean-typing">Your Korean answer</label><input class="search" id="korean-typing" autocomplete="off" lang="ko" value="'+safe(state.labTyped)+'" placeholder="한국어" '+(answered?'disabled':'')+'><button class="btn" type="submit" '+(answered?'disabled':'')+'>Check answer</button></form><p class="micro">Use a Korean keyboard, or tap the sound button for a hint. '+audioButton(a.k)+'</p>':'<div class="lab-audio">'+audioButton(a.k,"play question")+'<span>Play Korean audio</span></div><div class="quiz-options">'+opts.map(x=>'<button class="quiz-option '+(answered&&x.k===a.k?'correct':'')+'" data-lab-answer="'+safe(x.k)+'" '+(answered?'disabled':'')+'>'+safe(x.en)+' · '+safe(x.np)+'</button>').join("")+'</div>')+
+      (typing?'<div class="lab-prompt"><strong>'+safe(a.en)+'</strong><span class="nepali">'+safe(a.np)+'</span></div><form id="typing-form"><label for="korean-typing">Your Korean answer</label><input class="search" id="korean-typing" autocomplete="off" lang="ko" value="'+safe(state.labTyped)+'" placeholder="한국어" '+(answered?'disabled':'')+'><button class="btn" type="submit" '+(answered?'disabled':'')+'>Check answer</button></form><p class="micro">Use a Korean keyboard, or tap the sound button for a hint. '+audioButton(a.k)+'</p>':'<div class="lab-audio">'+audioButton(a.audio||a.k,"play question")+'<span>Play Korean audio</span></div><div class="quiz-options">'+opts.map(x=>'<button class="quiz-option '+(answered&&x.k===a.k?'correct':'')+'" data-lab-answer="'+safe(x.k)+'" '+(answered?'disabled':'')+'>'+safe(x.en)+' · '+safe(x.np)+'</button>').join("")+'</div>')+
       (answered?'<div class="notice"><strong>'+(ok?'Correct!':'Review this answer:')+'</strong> '+safe(a.k)+' · '+safe(a.roman)+' · '+safe(a.npSound)+' · '+safe(a.en)+'</div><button class="btn" data-lab-next="1">Next question →</button>':'')+'</section>';}
     return heading("PRACTICE STUDIO","Practice your Korean","Build listening and recall skills. Your incorrect answers are saved for revision.")+'<div class="tabs">'+[["listen","Listening"],["typing","Korean typing"],["review","Review mistakes"]].map(x=>'<button class="tab '+(state.labMode===x[0]?'active':'')+'" data-lab-mode="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>'+body;
   }
@@ -434,12 +434,12 @@
   }
   function makeQuiz() {
     const letterItems = shuffle(data.letters).slice(0,6).map(l => {
-      const others = shuffle(data.letters.filter(x => x.roman !== l.roman)).slice(0,3).map(x => x.roman);
-      return {prompt:l.k,explain:"Letter " + l.k + " = " + l.roman + " · " + l.npSound,answer:l.roman,options:shuffle([l.roman,...others])};
+      const others = shuffle([...new Set(data.letters.filter(x => x.roman !== l.roman).map(x=>x.roman))]).slice(0,3);
+      return {prompt:l.k,audio:l.example.split(" / ")[0],key:l.k,explain:"Letter " + l.k + " = " + l.roman + " · " + l.npSound,answer:l.roman,options:shuffle([l.roman,...others])};
     });
     const phraseItems = shuffle(data.phrases).slice(0,4).map(p => {
       const others = shuffle(data.phrases.filter(x => x.en !== p.en)).slice(0,3).map(x => x.en);
-      return {prompt:p.k,explain:p.en + " · " + p.np,answer:p.en,options:shuffle([p.en,...others])};
+      return {prompt:p.k,audio:p.k,key:p.k,explain:p.en + " · " + p.np,answer:p.en,options:shuffle([p.en,...others])};
     });
     state.quiz = shuffle([...letterItems,...phraseItems]);
     state.quizIndex = 0; state.quizScore = 0; state.quizChosen = null; state.quizFinished = false;
@@ -459,7 +459,7 @@
       ' of ' + state.quiz.length + '</span><span>Score: ' + state.quizScore + '</span></div>' +
       '<div class="progress-track"><span style="width:' + (state.quizIndex / state.quiz.length * 100) + '%"></span></div>' +
       '<div class="micro">What does this Korean text mean / sound like?</div>' +
-      '<h2 class="quiz-question korean" lang="ko">' + safe(q.prompt) + ' ' + audioButton(q.prompt) + '</h2>' +
+      '<h2 class="quiz-question korean" lang="ko">' + safe(q.prompt) + ' ' + audioButton(q.audio||q.prompt) + '</h2>' +
       '<div class="quiz-options">' + q.options.map((o,i) =>
       '<button class="quiz-option ' + (answered && o === q.answer ? "correct" :
         answered && o === state.quizChosen && o !== q.answer ? "wrong" : "") +
@@ -539,7 +539,7 @@
     const alpha=e.target.closest("[data-alpha-index]");
     if(alpha){openAlphabet(Number(alpha.dataset.alphaIndex));return;}
     const ans=e.target.closest("[data-alpha-answer]");
-    if(ans){state.alphabetAnswer=ans.dataset.alphaAnswer;const old=document.querySelector(".alphabet-options");if(old){old.querySelectorAll("button").forEach(b=>{b.classList.toggle("correct",b.dataset.alphaAnswer===state.alphabetAnswer&&state.alphabetAnswer===orderedLetters[state.alphabetIndex].k);b.classList.toggle("wrong",b.dataset.alphaAnswer===state.alphabetAnswer&&state.alphabetAnswer!==orderedLetters[state.alphabetIndex].k);});const ok=state.alphabetAnswer===orderedLetters[state.alphabetIndex].k;old.nextElementSibling.textContent=ok?"🎉 Correct! राम्रो गर्नुभयो!":"Try again! फेरि प्रयास गर्नुहोस्।";document.querySelector("[data-alpha-finish]").disabled=!ok;}return;}
+    if(ans){state.alphabetAnswer=ans.dataset.alphaAnswer;if(state.alphabetAnswer!==orderedLetters[state.alphabetIndex].k){state.missed.add(orderedLetters[state.alphabetIndex].k);persist();}const old=document.querySelector(".alphabet-options");if(old){old.querySelectorAll("button").forEach(b=>{b.classList.toggle("correct",b.dataset.alphaAnswer===state.alphabetAnswer&&state.alphabetAnswer===orderedLetters[state.alphabetIndex].k);b.classList.toggle("wrong",b.dataset.alphaAnswer===state.alphabetAnswer&&state.alphabetAnswer!==orderedLetters[state.alphabetIndex].k);});const ok=state.alphabetAnswer===orderedLetters[state.alphabetIndex].k;old.nextElementSibling.textContent=ok?"🎉 Correct! राम्रो गर्नुभयो!":"Try again! फेरि प्रयास गर्नुहोस्।";document.querySelector("[data-alpha-finish]").disabled=!ok;}return;}
     if(e.target.closest("[data-alpha-finish]")){const i=state.alphabetIndex,a=orderedLetters[i];if(state.alphabetAnswer!==a.k)return;const fresh=!state.alphabetDone.has(a.k);state.alphabetDone.add(a.k);recordStudy();toast(fresh?"🎉 Letter complete! +10 XP":"✓ Letter reviewed");if(i<39)openAlphabet(i+1);else openLevel(5);return;}
     if(e.target.closest("[data-clear-pad]")){const c=document.getElementById("writing-pad");if(c)c.getContext("2d").clearRect(0,0,c.width,c.height);return;}
     if(e.target.closest("[data-replay-stroke]")){document.querySelectorAll(".animated-stroke").forEach(p=>{p.style.animation="none";p.getBoundingClientRect();p.style.animation="";});return;}
@@ -551,7 +551,7 @@
     if(ja&&!state.journeyCorrect){state.journeyAnswered=true;state.journeyCorrect=Number(ja.dataset.journeyAnswer)===journey[state.journeyLevel].q[3];render("journey");return;}
     if(e.target.closest("[data-journey-finish]")){finishLevel();return;}
     const nav = e.target.closest("[data-go]");
-    if (nav) { if(nav.dataset.go==="journey"||nav.dataset.go==="alphabet")openAlphabet(firstLetter());else go(nav.dataset.go); return; }
+    if (nav) { if(nav.dataset.go==="alphabet"){const next=[5,9,10,11,12,13,14,15].find(k=>!state.journeyDone.has(k));if(state.alphabetDone.size===40&&next!==undefined)openLevel(next);else if(state.alphabetDone.size===40)go("lab");else openAlphabet(firstLetter());}else if(nav.dataset.go==="journey")openLevel(firstUnfinished());else go(nav.dataset.go); return; }
     const audio = e.target.closest("[data-audio]");
     if (audio) { speak(audio.dataset.audio); return; }
     const letterTab = e.target.closest("[data-letter-tab]");
@@ -579,7 +579,7 @@
       const answer = q.options[Number(option.dataset.answer)];
       if (answer === undefined) return;
       state.quizChosen = answer;
-      if (answer === q.answer) state.quizScore++; recordStudy();
+      if (answer === q.answer) state.quizScore++; else if(q.key)state.missed.add(q.key); recordStudy();
       refreshPractice(); return;
     }
     const quiz = e.target.closest("[data-quiz-action]");
