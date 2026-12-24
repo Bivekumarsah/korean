@@ -12,6 +12,7 @@
   <script src="./topik-data.js" defer></script>
   <script src="./topik-study.js" defer></script>
   <script src="./extra-data.js" defer></script>
+  <script src="./beginner-data.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -25,15 +26,19 @@
       <div class="sidebar-caption">LEARN KOREAN</div>
       <nav class="side-nav" aria-label="Lesson navigation">
         <button data-go="home" class="nav-item active"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v10H3z M9 20v-7h6v7"/></svg></span> Learning home</button>
-        <button data-go="alphabet" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5h7a3 3 0 0 1 3 3v11 M14 19V8a3 3 0 0 1 3-3h3v14 M4 19h16"/></svg></span> My lessons</button>
-        <div class="nav-group-title">FOUNDATIONS</div>
+        <button data-go="alphabet" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5h7a3 3 0 0 1 3 3v11 M14 19V8a3 3 0 0 1 3-3h3v14 M4 19h16"/></svg></span> Continue learning</button>
+        <div class="nav-group-title">START FROM ZERO</div>
+        <button data-go="intro" class="nav-item"><span class="nav-icon" aria-hidden="true">01</span> Introduction</button>
         <button data-go="letters" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg></span> All 40 · Numbered <span class="nav-mini">40</span></button>
         <button data-go="syllables" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h8v8H3z M13 3h8v8h-8z M3 13h18v8H3z"/></svg></span> Build Syllables</button>
         <button data-go="batchim" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18H4z M4 14h16 M12 3v11"/></svg></span> Final Consonants</button>
+        <button data-go="barakhari" class="nav-item"><span class="nav-icon" aria-hidden="true">가</span> Korean syllable chart</button>
+        <button data-go="wordbuild" class="nav-item"><span class="nav-icon" aria-hidden="true">나무</span> Word formation</button>
         <div class="nav-group-title">EVERYDAY KOREAN</div>
         <button data-go="phrases" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H9l-6 4z M7 8h10 M7 12h7"/></svg></span> Essential Phrases</button>
         <button data-go="vocabulary" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h14a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2z M8 7h8 M8 11h8 M4 17h16"/></svg></span> Useful Vocabulary</button>
         <button data-go="grammar" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16 M4 10h10 M4 15h16 M4 20h10"/></svg></span> Simple Grammar</button>
+        <button data-go="sentencebuild" class="nav-item"><span class="nav-icon" aria-hidden="true">문</span> Sentence formation</button>
         <button data-go="numbers" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M10 3 8 21 M16 3l-2 18 M4 9h16 M4 15h16"/></svg></span> Numbers, dates & time</button>
         <button data-go="dialogues" class="nav-item"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M3 3h14v11H8l-5 4z M10 17h6l5 4V8h-2"/></svg></span> Real-life conversations</button>
         <div class="nav-group-title">PROFICIENCY & EXAMS</div>
